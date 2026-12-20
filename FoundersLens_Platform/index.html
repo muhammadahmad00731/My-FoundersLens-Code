@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoundersLens — Multi-Agent Venture Intelligence Platform</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: '#0A0D14',
+            surface: '#F6F8FB',
+            border: '#DCE2EC',
+            ultraviolet: '#673DE6',
+            laserlime: '#B9FF4D'
+          },
+          fontFamily: {
+            sans: ['"FH Lecturis"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"FH Lecturis"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace']
+          },
+          borderRadius: { xs: '2px', sm: '4px' }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-white text-night selection:bg-ultraviolet selection:text-white">
+
+  <!-- GLOBAL LIVE NOTIFICATION STACK (BOTTOM-LEFT) -->
+  <div id="notification-stack" class="no-print fixed bottom-5 left-5 z-[95] flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- ROLE-AWARE EXECUTIVE HEADER (PUBLIC / USER / ADMIN STRICT SEPARATION)   -->
+  <!-- ======================================================================= -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-border">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <button onclick="navigatePage('home')" class="flex items-center gap-2.5 text-left shrink-0">
+          <span class="bg-night px-2 py-1 rounded-xs inline-flex items-center">
+            <img src="assets/logo-mark.png" alt="FoundersLens" class="h-5 w-auto block" />
+          </span>
+          <span class="font-bold text-base tracking-tight text-night">FoundersLens</span>
+        </button>
+
+        <nav class="hidden lg:flex items-center gap-1">
+          <button id="nav-home" onclick="navigatePage('home')" class="px-3 py-1.5 text-xs font-semibold text-ultraviolet bg-ultraviolet/10 rounded-sm transition-colors">Overview</button>
+          <button id="nav-how" onclick="navigatePage('how')" class="px-3 py-1.5 text-xs font-medium text-night/70 hover:text-night hover:bg-surface rounded-sm transition-colors">Architecture</button>
+          <button id="nav-cases" onclick="navigatePage('cases')" class="px-3 py-1.5 text-xs font-medium text-night/70 hover:text-night hover:bg-surface rounded-sm transition-colors">Audited Cases</button>
+          <button id="nav-pricing" onclick="navigatePage('pricing')" class="px-3 py-1.5 text-xs font-medium text-night/70 hover:text-night hover:bg-surface rounded-sm transition-colors">Plans</button>
+          <button id="nav-user" onclick="openUserPanel('dashboard')" class="hidden px-3 py-1.5 text-xs font-semibold text-night/80 hover:text-ultraviolet hover:bg-surface rounded-sm transition-colors">User Panel</button>
+          <button id="nav-admin" onclick="openAdminPanel('overview')" class="hidden px-3 py-1.5 text-xs font-bold text-night bg-laserlime/40 border border-night/20 hover:bg-laserlime rounded-sm transition-colors">Admin Panel</button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <!-- ADMIN-ONLY API HEALTH PILL (NEVER SHOWN TO GUESTS OR STANDARD USERS) -->
+          <button id="header-admin-api-btn" onclick="openAdminPanel('api')" class="hidden items-center gap-1.5 px-2.5 py-1.5 border border-night bg-night text-white hover:bg-ultraviolet rounded-sm font-mono text-[10px] uppercase transition-colors">
+            <span id="nav-api-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="nav-api-label">API GATEWAY</span>
+          </button>
+
+          <!-- USER CREDIT PILL (SHOWN ONLY TO LOGGED-IN USERS) -->
+          <button id="header-user-credits-btn" onclick="openUserPanel('account')" class="hidden sm:hidden items-center gap-1.5 px-2.5 py-1.5 border border-border bg-surface hover:border-night rounded-sm font-mono text-[10px] uppercase text-night transition-colors">
+            <span class="w-2 h-2 rounded-full bg-laserlime border border-night"></span>
+            <span id="header-credits-label">3 CREDITS</span>
+          </button>
+
+          <!-- ARCHIVE BUTTON (SHOWN WHEN LOGGED IN) -->
+          <button id="header-archive-btn" onclick="openHistoryDrawer()" class="hidden items-center gap-1.5 px-2.5 py-1.5 border border-border bg-white hover:border-night rounded-sm font-mono text-[10px] uppercase text-night transition-colors">
+            <span>ARCHIVE</span>
+            <span id="saved-count-badge" class="px-1.5 py-0.5 bg-night text-white text-[9.5px] font-bold rounded-xs">0</span>
+          </button>
+
+          <!-- GUEST AUTH CONTROLS -->
+          <div id="header-guest-actions" class="flex items-center gap-2">
+            <button onclick="openAuthPage('login')" class="px-3 py-2 border border-border hover:border-night text-night text-xs font-semibold rounded-sm transition-colors">Sign In</button>
+            <button onclick="openAuthPage('signup')" class="btn-primary px-3.5 py-2 bg-ultraviolet hover:bg-night text-white text-xs font-semibold rounded-sm">Get Started →</button>
+          </div>
+
+          <!-- LOGGED-IN ACCOUNT CONTROLS -->
+          <div id="header-authed-actions" class="hidden items-center gap-2">
+            <button id="header-user-pill" onclick="openPrimaryRolePanel()" class="hidden sm:flex items-center gap-2 px-2.5 py-1.5 border border-border bg-surface hover:border-night rounded-sm text-xs transition-colors">
+              <span id="header-user-avatar" class="w-5 h-5 rounded-xs bg-ultraviolet text-white font-mono text-[10px] font-bold inline-flex items-center justify-center">U</span>
+              <span id="header-user-name" class="font-semibold text-night max-w-[110px] truncate">Founder</span>
+            </button>
+            <button onclick="handleLogout()" class="px-2.5 py-1.5 border border-border hover:border-red-500 hover:text-red-600 font-mono text-[10px] uppercase rounded-sm transition-colors">Sign Out</button>
+          </div>
+
+          <button onclick="toggleMobileMenu()" aria-label="Menu" class="lg:hidden p-2 border border-border rounded-sm text-night">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="mobile-menu" class="hidden lg:hidden border-t border-border py-3 flex flex-col gap-1 text-sm">
+        <button onclick="navigatePage('home');toggleMobileMenu()" class="text-left px-3 py-2 hover:bg-surface font-medium">Overview</button>
+        <button onclick="navigatePage('how');toggleMobileMenu()" class="text-left px-3 py-2 hover:bg-surface font-medium">Architecture</button>
+        <button onclick="navigatePage('cases');toggleMobileMenu()" class="text-left px-3 py-2 hover:bg-surface font-medium">Audited Cases</button>
+        <button onclick="navigatePage('pricing');toggleMobileMenu()" class="text-left px-3 py-2 hover:bg-surface font-medium">Plans</button>
+        <button id="mob-nav-user" onclick="openUserPanel('dashboard');toggleMobileMenu()" class="hidden text-left px-3 py-2 hover:bg-surface font-semibold text-ultraviolet">User Panel</button>
+        <button id="mob-nav-admin" onclick="openAdminPanel('overview');toggleMobileMenu()" class="hidden text-left px-3 py-2 bg-laserlime/30 hover:bg-laserlime font-bold text-night">Admin Control Panel</button>
+        <button id="mob-nav-auth" onclick="openAuthPage('login');toggleMobileMenu()" class="text-left px-3 py-2 hover:bg-surface font-semibold text-ultraviolet">Sign In / Sign Up</button>
+        <button id="mob-nav-logout" onclick="handleLogout();toggleMobileMenu()" class="hidden text-left px-3 py-2 hover:bg-red-50 font-semibold text-red-600">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 01: HOME (OVERVIEW) — ALL 10 DESIGN MODULES                        -->
+  <!-- ======================================================================= -->
+  <section id="page-home" class="block flex-1">
+    <div class="grid-beams-wrap border-b border-border">
+      <div class="beam-h" style="top:92px"></div>
+      <div class="beam-h beam-delay"></div>
+      <div class="beam-v" style="left:20%"></div>
+      <div class="beam-v beam-delay"></div>
+
+      <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-16 pb-16 sm:pt-24 sm:pb-20 text-center">
+        <div class="load-seq-1 inline-flex items-center gap-2 px-3 py-1 bg-white/90 border border-border rounded-full font-mono text-[10.5px] uppercase tracking-wider text-night/75 mb-6">
+          <span class="w-2 h-2 rounded-full bg-laserlime border border-night inline-block live-dot"></span>
+          <span>32 Autonomous Specialists • Role-Gated Cloud Platform • Managed AI Engine</span>
+        </div>
+
+        <h1 class="load-seq-2 font-bold text-4xl sm:text-6xl tracking-tight text-night leading-[1.04]">
+          Venture Diligence,<br />Engineered to Zero Blind Spots.
+        </h1>
+
+        <p class="load-seq-3 text-base sm:text-lg text-night/65 mt-5 max-w-xl mx-auto font-light leading-relaxed">
+          32 dedicated evaluation, research, and red-team agents stress-test your startup across domestic and global markets—before capital is committed.
+        </p>
+
+        <!-- AI PROMPT BOX -->
+        <div class="load-seq-4 mt-9 max-w-2xl mx-auto">
+          <div class="ai-prompt-shell rounded-sm p-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div class="flex items-center gap-2.5 flex-1 px-2.5 py-1.5">
+              <span class="font-mono text-xs font-bold text-ultraviolet shrink-0">&gt;_</span>
+              <input id="hero-ai-prompt" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();submitHeroPrompt();}" placeholder="Describe your venture in one line..." class="w-full text-sm text-night bg-transparent border-0 focus:ring-0 focus:outline-none shadow-none" style="box-shadow:none !important" />
+            </div>
+            <button type="button" onclick="submitHeroPrompt()" class="btn-primary px-5 py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-bold rounded-sm shrink-0">
+              Analyze →
+            </button>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-2 font-mono text-[10px]">
+            <span class="text-night/45">TRY:</span>
+            <button type="button" onclick="fillPromptChip('SchemaDock: Zero-downtime Postgres migration linter and CI sandbox for SaaS engineering teams')" class="px-2.5 py-1 bg-white border border-border hover:border-night rounded-xs text-night/75">DevTools SaaS</button>
+            <button type="button" onclick="fillPromptChip('BazaarPulse AI: Automated WhatsApp COD verification and RTO fraud shield for high-volume D2C brands')" class="px-2.5 py-1 bg-white border border-border hover:border-night rounded-xs text-night/75">AI Commerce</button>
+            <button type="button" onclick="fillPromptChip('ClearRail: Cross-border B2B treasury and instant invoice settlement platform for remote agencies')" class="px-2.5 py-1 bg-white border border-border hover:border-night rounded-xs text-night/75">FinTech</button>
+            <button type="button" onclick="inspectCaseStudy('schemadock')" class="px-2.5 py-1 bg-ultraviolet/10 border border-ultraviolet/30 hover:bg-ultraviolet hover:text-white rounded-xs text-ultraviolet font-bold">Sample Report ↗</button>
+          </div>
+        </div>
+
+        <!-- LAUNCH COUNTDOWN -->
+        <div class="load-seq-5 mt-10">
+          
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-night text-white border-night rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime font-bold">14-DAY PILOT LAUNCH COUNTDOWN</div>
+            <div class="text-[11px] text-white/65">Target execution sprint window</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-ultraviolet/40 border border-ultraviolet text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-white/20 hover:border-laserlime hover:text-laserlime text-white font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGO MARQUEE -->
+    
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">MANAGED MULTI-PROVIDER AI FAILOVER ECOSYSTEM</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">13+ PROVIDERS • ZERO-DROP CONTINUITY</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>GOOGLE GEMINI (AIza / AQ.)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>GROQ LPU CLOUD</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>OPENAI GPT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>ANTHROPIC CLAUDE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>OPENROUTER</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>DEEPSEEK AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>XAI GROK</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>CEREBRAS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PERPLEXITY SONAR</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MISTRAL AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>FIREWORKS AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>TOGETHER AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>LOCAL OLLAMA</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>GOOGLE GEMINI (AIza / AQ.)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>GROQ LPU CLOUD</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>OPENAI GPT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>ANTHROPIC CLAUDE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>OPENROUTER</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>DEEPSEEK AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>XAI GROK</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>CEREBRAS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PERPLEXITY SONAR</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MISTRAL AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>FIREWORKS AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>TOGETHER AI</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>LOCAL OLLAMA</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BENTO BUILD + NOTIFICATION STACK + CODE EDITOR TYPE -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <div class="font-mono text-[10.5px] uppercase tracking-widest text-ultraviolet font-bold">PLATFORM ARCHITECTURE</div>
+          <h2 class="font-bold text-3xl sm:text-4xl text-night tracking-tight mt-1">Built for Institutional Rigor &amp; Zero Friction.</h2>
+        </div>
+        <button onclick="openPrimaryRolePanel()" class="font-mono text-xs uppercase font-bold text-night hover:text-ultraviolet underline underline-offset-4">
+          Open Workspace →
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        <div class="bento-card md:col-span-7 p-6 bg-surface border border-border rounded-sm flex flex-col justify-between gap-5">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">01 // SELF-HEALING TRUST CHAIN</div>
+            <h3 class="font-bold text-xl text-night mt-1">5-Method Failover &amp; Live Event Stream</h3>
+            <p class="text-xs text-night/70 mt-1.5 max-w-lg leading-relaxed">
+              Every specialist cascades across Strict JSON, Universal JSON, Live Model Discovery, Compact Backoff, and Backup Provider Failover—automatically recovering stalled tasks so your dossier finishes cleanly.
+            </p>
+          </div>
+          <div id="home-notif-stack" class="space-y-2"></div>
+        </div>
+
+        <div class="bento-card md:col-span-5 p-6 bg-night text-white border border-night rounded-sm flex flex-col justify-between gap-5">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-laserlime font-bold">02 // STRICT ROLE SEPARATION</div>
+            <h3 class="font-bold text-xl text-white mt-1">Founder Panel vs. Admin Control</h3>
+            <p class="text-xs text-white/70 mt-1.5 leading-relaxed">
+              Founders enjoy a clean, zero-setup workspace powered by credit-gated managed AI. Admins retain private control over API keys, failover routing, user credits, and 32 editable Word (.docx) agent manuals.
+            </p>
+          </div>
+          <div class="p-3.5 bg-white/5 border border-white/15 rounded-sm font-mono text-[10.5px] space-y-1.5 text-white/80">
+            <div class="text-laserlime">ROLE ACCESS MATRIX:</div>
+            <div class="pl-2">• Founder → Brief, Live Progress, 4-Sheet Reports</div>
+            <div class="pl-2">• Admin → API Gateway, 32 .docx Studio, Users</div>
+          </div>
+          <button onclick="openAuthPage('login')" class="w-full py-2.5 bg-laserlime text-night font-mono text-xs uppercase font-bold rounded-sm hover:opacity-90 transition-opacity">
+            Sign In to Your Portal →
+          </button>
+        </div>
+
+        <div class="bento-card md:col-span-7 bg-night text-white border border-night rounded-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-white/25"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-white/25"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-laserlime"></span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="code-home-failover" onclick="renderCodeWidget('home','failover')" class="px-3 py-1.5 font-mono text-[10.5px] bg-white/10 text-laserlime border-b-2 border-laserlime">failover.v5.js</button>
+              <button id="code-home-rbac" onclick="renderCodeWidget('home','rbac')" class="px-3 py-1.5 font-mono text-[10.5px] text-white/55 hover:text-white">rbac.guard.js</button>
+              <button id="code-home-schema" onclick="renderCodeWidget('home','schema')" class="px-3 py-1.5 font-mono text-[10.5px] text-white/55 hover:text-white">dossier.json</button>
+            </div>
+          </div>
+          <div id="code-body-home" class="p-5 font-mono text-[11.5px] overflow-x-auto dark-scroll flex-1"></div>
+        </div>
+
+        <div class="bento-card md:col-span-5 p-6 bg-white border border-border rounded-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">03 // BOARDROOM DELIVERABLES</div>
+            <h3 class="font-bold text-xl text-night mt-1">Four Audited Output Sheets</h3>
+            <p class="text-xs text-night/70 mt-1.5 leading-relaxed">
+              Export print-ready PDF, clean Markdown, or structured JSON containing weighted scores, 16-pillar research, verified portal citations, and a 90-second pitch script.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 font-mono text-[10.5px]">
+            <div class="p-3 bg-surface border border-border"><strong class="block text-night">SHEET 01</strong><span class="text-night/60">15-Param Matrix</span></div>
+            <div class="p-3 bg-surface border border-border"><strong class="block text-night">SHEET 02</strong><span class="text-night/60">16-Pillar Dossier</span></div>
+            <div class="p-3 bg-surface border border-border"><strong class="block text-night">SHEET 03</strong><span class="text-night/60">Sources &amp; Tools</span></div>
+            <div class="p-3 bg-surface border border-border"><strong class="block text-night">SHEET 04</strong><span class="text-night/60">Pitch Script</span></div>
+          </div>
+          <button onclick="inspectCaseStudy('schemadock')" class="w-full py-2.5 border border-night hover:bg-night hover:text-white font-mono text-xs uppercase font-bold rounded-sm transition-colors">
+            Inspect Live Sample →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KINETIC TYPE ROWS -->
+    
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">EVALUATE</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">VALIDATE</span><span class="text-ultraviolet">•</span><span class="mx-6 ">STRESS-TEST</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">VERIFY</span><span class="text-ultraviolet">•</span><span class="mx-6 ">EVALUATE</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">VALIDATE</span><span class="text-ultraviolet">•</span><span class="mx-6 ">STRESS-TEST</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">VERIFY</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">15 EVALUATION AGENTS</span><span class="text-laserlime">//</span><span class="mx-6">16 RESEARCH AGENTS</span><span class="text-ultraviolet">//</span><span class="mx-6">01 RED-TEAM AUDITOR</span><span class="text-laserlime">//</span><span class="mx-6">ZERO BLIND SPOTS</span><span class="text-ultraviolet">//</span><span class="mx-6">15 EVALUATION AGENTS</span><span class="text-laserlime">//</span><span class="mx-6">16 RESEARCH AGENTS</span><span class="text-ultraviolet">//</span><span class="mx-6">01 RED-TEAM AUDITOR</span><span class="text-laserlime">//</span><span class="mx-6">ZERO BLIND SPOTS</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCROLLING CARD COLUMNS -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="font-mono text-[10.5px] uppercase tracking-widest text-ultraviolet font-bold">SPECIALIST ROSTER</div>
+          <h2 class="font-bold text-3xl sm:text-4xl text-night tracking-tight leading-tight">One Dedicated Specialist Per Parameter.</h2>
+          <p class="text-sm text-night/70 leading-relaxed">
+            No bloated single prompt. Each parameter runs in isolation, cross-references real tooling, and is verified independently by our Red-Team Auditor.
+          </p>
+          <div class="pt-2 flex flex-wrap gap-3">
+            <button onclick="openPrimaryRolePanel()" class="btn-primary px-6 py-3 bg-ultraviolet hover:bg-night text-white text-xs font-semibold rounded-sm">Run 32 Agents →</button>
+            <button onclick="navigatePage('how')" class="px-5 py-3 border border-border hover:border-night text-night text-xs font-semibold rounded-sm">Explore Architecture</button>
+          </div>
+        </div>
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="scroll-col-viewport"><div id="scroll-home-eval" class="scroll-col-up"></div></div>
+          <div class="scroll-col-viewport hidden sm:block"><div id="scroll-home-res" class="scroll-col-down"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 02: ARCHITECTURE — ALL 10 DESIGN MODULES                           -->
+  <!-- ======================================================================= -->
+  <section id="page-how" class="hidden flex-1">
+    <div class="grid-beams-wrap border-b border-border">
+      <div class="beam-h" style="top:64px"></div>
+      <div class="beam-h beam-delay"></div>
+      <div class="beam-v" style="left:28%"></div>
+      <div class="beam-v beam-delay"></div>
+      <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="load-seq-1 font-mono text-[10.5px] uppercase tracking-widest text-ultraviolet font-bold">SYSTEM ARCHITECTURE // 32-AGENT ORCHESTRATION</div>
+            <h1 class="load-seq-2 font-bold text-3xl sm:text-5xl text-night tracking-tight leading-tight">Three Phases.<br />Five Failover Layers.</h1>
+            <p class="load-seq-3 text-sm text-night/70 max-w-xl leading-relaxed">Inspect how our 15 weighted Evaluation specialists, 16 Research specialists, and 1 Red-Team Auditor operate in isolated, verifiable passes.</p>
+            <!-- AI PROMPT BOX (AGENT SEARCH & FILTER) -->
+            <div class="load-seq-4 max-w-xl">
+              <div class="ai-prompt-shell rounded-sm p-1.5 flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-ultraviolet pl-2.5">&gt;_</span>
+                <input id="how-search-prompt" type="text" oninput="filterArchitectureAgents(this.value)" placeholder="Search any specialist (e.g., Unit Economics, Legal, Pricing, EVAL-08)..." class="w-full text-xs text-night bg-transparent border-0 py-1.5" style="box-shadow:none !important" />
+                <button type="button" onclick="document.getElementById('how-search-prompt').value=''; filterArchitectureAgents('');" class="px-3 py-1.5 bg-surface border border-border hover:border-night font-mono text-[10px] uppercase rounded-xs shrink-0">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-5 load-seq-5 flex lg:justify-end">
+            
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-night text-white border-night rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime font-bold">NEXT ENGINE BENCHMARK RELEASE</div>
+            <div class="text-[11px] text-white/65">v5.1 automated rubric update</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-ultraviolet/40 border border-ultraviolet text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-white/20 hover:border-laserlime hover:text-laserlime text-white font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">32 SPECIALIST CODES IN EXECUTION ORDER</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">100% WEIGHTED RUBRIC + 16 PILLARS</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-01 FIT (12%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-02 MARKET (10%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-03 DEMAND (10%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-04 PMF (8%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-05 COMP (7%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-06 MOAT (7%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-07 MODEL (8%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-08 ECON (10%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-09 SCALE (7%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>RES-01..RES-16 RESEARCH</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>AUDIT-01 RED-TEAM</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-01 FIT (12%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-02 MARKET (10%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-03 DEMAND (10%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-04 PMF (8%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-05 COMP (7%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-06 MOAT (7%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-07 MODEL (8%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>EVAL-08 ECON (10%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>EVAL-09 SCALE (7%)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>RES-01..RES-16 RESEARCH</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>AUDIT-01 RED-TEAM</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-12">
+      <!-- BENTO BUILD + NOTIFICATION STACK + CODE EDITOR TYPE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="bento-card lg:col-span-4 p-6 border border-border bg-white rounded-sm">
+          <span class="font-mono text-xs font-bold text-ultraviolet">PHASE 01 • 15 AGENTS</span>
+          <h3 class="font-bold text-lg mt-2">Weighted Evaluation</h3>
+          <p class="text-xs text-night/70 mt-1.5 leading-relaxed">EVAL-01 through EVAL-15 score domestic and global scalability independently across a 100% weighted institutional rubric.</p>
+        </div>
+        <div class="bento-card lg:col-span-4 p-6 border border-border bg-white rounded-sm">
+          <span class="font-mono text-xs font-bold text-ultraviolet">PHASE 02 • 16 AGENTS</span>
+          <h3 class="font-bold text-lg mt-2">Pillar Research</h3>
+          <p class="text-xs text-night/70 mt-1.5 leading-relaxed">RES-01 through RES-16 build actionable GTM, tech stack, pricing, legal, and roadmap blueprints with traceable portal URLs.</p>
+        </div>
+        <div class="bento-card lg:col-span-4 p-6 border border-night bg-night text-white rounded-sm">
+          <span class="font-mono text-xs font-bold text-laserlime">PHASE 03 • RED-TEAM</span>
+          <h3 class="font-bold text-lg mt-2">Independent Verification</h3>
+          <p class="text-xs text-white/75 mt-1.5 leading-relaxed">AUDIT-01 challenges all 31 outputs, flags fatal flaws explicitly, recalibrates optimistic scores, and compiles the 14-day sprint.</p>
+        </div>
+
+        <div class="bento-card lg:col-span-7 bg-night text-white border border-night rounded-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-[10px] text-white/60 uppercase">PIPELINE SPECIFICATION VIEWER</span>
+            <div class="flex items-center gap-1">
+              <button id="code-how-orch" onclick="renderCodeWidget('how','orch')" class="px-3 py-1 font-mono text-[10.5px] bg-white/10 text-laserlime border-b-2 border-laserlime">orchestrator.js</button>
+              <button id="code-how-weights" onclick="renderCodeWidget('how','weights')" class="px-3 py-1 font-mono text-[10.5px] text-white/55 hover:text-white">weights.json</button>
+              <button id="code-how-audit" onclick="renderCodeWidget('how','audit')" class="px-3 py-1 font-mono text-[10.5px] text-white/55 hover:text-white">audit.schema.json</button>
+            </div>
+          </div>
+          <div id="code-body-how" class="p-5 font-mono text-[11.5px] overflow-x-auto dark-scroll flex-1"></div>
+        </div>
+
+        <div class="bento-card lg:col-span-5 p-5 bg-surface border border-border rounded-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">LIVE ORCHESTRATION TELEMETRY FEED</div>
+            <h3 class="font-bold text-base text-night mt-0.5">Execution Pipeline Signals</h3>
+          </div>
+          <div id="how-notif-stack" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- SCROLLING CARD COLUMNS FOR RUBRICS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="border border-border bg-white rounded-sm overflow-hidden">
+            <div class="px-4 py-3 bg-surface border-b border-border flex items-center justify-between">
+              <h3 class="font-bold text-sm text-night">15 Evaluation Specialists (100% Wt)</h3>
+              <span class="font-mono text-[10px] px-2 py-0.5 bg-night text-laserlime font-bold">1–10 RUBRIC</span>
+            </div>
+            <div id="how-eval-list" class="divide-y divide-border"></div>
+          </div>
+          <div class="border border-border bg-white rounded-sm overflow-hidden">
+            <div class="px-4 py-3 bg-surface border-b border-border flex items-center justify-between">
+              <h3 class="font-bold text-sm text-night">16 Research Specialists</h3>
+              <span class="font-mono text-[10px] px-2 py-0.5 bg-ultraviolet text-white font-bold">16 PILLARS</span>
+            </div>
+            <div id="how-res-list" class="divide-y divide-border"></div>
+          </div>
+        </div>
+        <div class="lg:col-span-4 space-y-3">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-ultraviolet font-bold">LIVE FAILOVER PROTOCOL CARDS</div>
+          <div class="scroll-col-viewport"><div id="scroll-how-col" class="scroll-col-up"></div></div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">PHASE 01 EVAL</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">PHASE 02 RESEARCH</span><span class="text-ultraviolet">•</span><span class="mx-6 ">PHASE 03 AUDIT</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">ZERO DROP</span><span class="text-ultraviolet">•</span><span class="mx-6 ">PHASE 01 EVAL</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">PHASE 02 RESEARCH</span><span class="text-ultraviolet">•</span><span class="mx-6 ">PHASE 03 AUDIT</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">ZERO DROP</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">STRICT JSON</span><span class="text-laserlime">//</span><span class="mx-6">UNIVERSAL PARSER</span><span class="text-ultraviolet">//</span><span class="mx-6">MODEL AUTO-DISCOVERY</span><span class="text-laserlime">//</span><span class="mx-6">DEFERRED RECOVERY</span><span class="text-ultraviolet">//</span><span class="mx-6">STRICT JSON</span><span class="text-laserlime">//</span><span class="mx-6">UNIVERSAL PARSER</span><span class="text-ultraviolet">//</span><span class="mx-6">MODEL AUTO-DISCOVERY</span><span class="text-laserlime">//</span><span class="mx-6">DEFERRED RECOVERY</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 03: AUDITED CASES — ALL 10 DESIGN MODULES                          -->
+  <!-- ======================================================================= -->
+  <section id="page-cases" class="hidden flex-1">
+    <div class="grid-beams-wrap border-b border-border">
+      <div class="beam-h" style="top:70px"></div>
+      <div class="beam-h beam-delay"></div>
+      <div class="beam-v" style="left:18%"></div>
+      <div class="beam-v beam-delay"></div>
+      <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="load-seq-1 font-mono text-[10.5px] uppercase tracking-widest text-ultraviolet font-bold">AUDITED BENCHMARK CASES</div>
+            <h1 class="load-seq-2 font-bold text-3xl sm:text-5xl text-night tracking-tight">Real Venture Stress-Tests.</h1>
+            <p class="load-seq-3 text-sm text-night/70 max-w-xl">Inspect complete 4-sheet dossiers across Global DevTools, AI Commerce, and Cold-Chain Logistics—including fatal flaws caught before capital burn.</p>
+            <!-- AI PROMPT BOX (FILTER CASES) -->
+            <div class="load-seq-4 max-w-xl">
+              <div class="ai-prompt-shell rounded-sm p-1.5 flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-ultraviolet pl-2.5">&gt;_</span>
+                <input id="cases-search-prompt" type="text" oninput="filterCaseCards(this.value)" placeholder="Filter cases by sector, verdict, or finding (e.g., SaaS, Fatal Flaw, WhatsApp)..." class="w-full text-xs text-night bg-transparent border-0 py-1.5" style="box-shadow:none !important" />
+                <button type="button" onclick="document.getElementById('cases-search-prompt').value=''; filterCaseCards('');" class="px-3 py-1.5 bg-surface border border-border hover:border-night font-mono text-[10px] uppercase rounded-xs shrink-0">All</button>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-5 load-seq-5 flex lg:justify-end">
+            
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-night text-white border-night rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime font-bold">PILOT VALIDATION WINDOW</div>
+            <div class="text-[11px] text-white/65">Benchmark 14-day proof sprint</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-ultraviolet/40 border border-ultraviolet text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-white/20 hover:border-laserlime hover:text-laserlime text-white font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">SECTORS & CORRIDORS AUDITED BY FOUNDERSLENS</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">DOMESTIC + GLOBAL SCORING</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>DEVTOOLS SAAS (82.6)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>AI COMMERCE (75.8)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>COLD-CHAIN LOGISTICS (49.3)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>US / EU EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>UAE / KSA MENA</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>PAKISTAN D2C</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>MERCHANT OF RECORD</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>FATAL FLAW DETECTION</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>DEVTOOLS SAAS (82.6)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>AI COMMERCE (75.8)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>COLD-CHAIN LOGISTICS (49.3)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>US / EU EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>UAE / KSA MENA</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>PAKISTAN D2C</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>MERCHANT OF RECORD</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>FATAL FLAW DETECTION</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-12">
+      <!-- BENTO BUILD: CASE CARDS -->
+      <div id="cases-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div data-case-tags="schemadock devtools saas global export 82.6 postgres github" class="case-card-item bento-card border border-border bg-white rounded-sm flex flex-col justify-between overflow-hidden">
+          <div>
+            <div class="p-5 bg-night text-white flex items-center justify-between">
+              <div><div class="font-mono text-[10px] text-laserlime">GLOBAL DEVTOOLS</div><h3 class="font-bold text-lg mt-0.5">SchemaDock</h3></div>
+              <div class="font-bold text-2xl text-laserlime tabular-nums">82.6</div>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <span class="inline-block px-2 py-0.5 bg-laserlime border border-night font-mono text-[10px] font-bold">HIGH SCALABILITY — GLOBAL FIRST</span>
+              <p class="text-night/80 text-sm">Zero-downtime Postgres/MySQL migration linter &amp; CI preview sandbox.</p>
+              <div class="p-3 bg-surface border-l-2 border-ultraviolet"><strong class="block font-mono text-[10px] text-ultraviolet">AUDIT FINDING</strong>Shifted to Merchant-of-Record global USD billing at $49–$199/team.</div>
+            </div>
+          </div>
+          <div class="p-5 pt-0"><button onclick="inspectCaseStudy('schemadock')" class="w-full py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-semibold rounded-sm transition-colors">Open 4-Sheet Report →</button></div>
+        </div>
+
+        <div data-case-tags="bazaarpulse ai commerce whatsapp cod rto 75.8 conditional pricing pivot" class="case-card-item bento-card border border-border bg-white rounded-sm flex flex-col justify-between overflow-hidden">
+          <div>
+            <div class="p-5 bg-night text-white flex items-center justify-between">
+              <div><div class="font-mono text-[10px] text-laserlime">AI COMMERCE</div><h3 class="font-bold text-lg mt-0.5">BazaarPulse AI</h3></div>
+              <div class="font-bold text-2xl text-laserlime tabular-nums">75.8</div>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <span class="inline-block px-2 py-0.5 bg-surface border border-night font-mono text-[10px] font-bold">CONDITIONAL — PRICING PIVOT</span>
+              <p class="text-night/80 text-sm">Automated WhatsApp COD verification &amp; RTO shield for high-volume D2C brands.</p>
+              <div class="p-3 bg-surface border-l-2 border-ultraviolet"><strong class="block font-mono text-[10px] text-ultraviolet">AUDIT FINDING</strong>Caught flat-plan margin burn under Meta fees; enforced pass-through billing.</div>
+            </div>
+          </div>
+          <div class="p-5 pt-0"><button onclick="inspectCaseStudy('bazaarpulse')" class="w-full py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-semibold rounded-sm transition-colors">Open 4-Sheet Report →</button></div>
+        </div>
+
+        <div data-case-tags="kisanbridge coldchain logistics fatal flaw 49.3 capex high risk" class="case-card-item bento-card border border-border bg-white rounded-sm flex flex-col justify-between overflow-hidden">
+          <div>
+            <div class="p-5 bg-night text-white flex items-center justify-between">
+              <div><div class="font-mono text-[10px] text-laserlime">COLD-CHAIN LOGISTICS</div><h3 class="font-bold text-lg mt-0.5">KisanBridge</h3></div>
+              <div class="font-bold text-2xl text-white tabular-nums">49.3</div>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+              <span class="inline-block px-2 py-0.5 bg-ultraviolet text-white font-mono text-[10px] font-bold">HIGH RISK — FATAL FLAW CAUGHT</span>
+              <p class="text-night/80 text-sm">Refrigerated van fleet &amp; cold-storage marketplace.</p>
+              <div class="p-3 bg-surface border-l-2 border-ultraviolet"><strong class="block font-mono text-[10px] text-ultraviolet">AUDIT FINDING</strong>Flagged CAPEX mismatch on $4,000 capital; mandated asset-light brokerage pivot.</div>
+            </div>
+          </div>
+          <div class="p-5 pt-0"><button onclick="inspectCaseStudy('kisanbridge')" class="w-full py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-semibold rounded-sm transition-colors">Open 4-Sheet Report →</button></div>
+        </div>
+      </div>
+
+      <!-- CODE EDITOR TYPE + NOTIFICATION STACK + SCROLLING CARD COLUMNS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="bento-card lg:col-span-5 bg-night text-white border border-night rounded-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono text-[10px] text-white/60">AUDIT DIFF INSPECTOR</span>
+            <div class="flex items-center gap-1">
+              <button id="code-cases-sd" onclick="renderCodeWidget('cases','sd')" class="px-2.5 py-1 font-mono text-[10px] bg-white/10 text-laserlime border-b-2 border-laserlime">schemadock.json</button>
+              <button id="code-cases-bp" onclick="renderCodeWidget('cases','bp')" class="px-2.5 py-1 font-mono text-[10px] text-white/55 hover:text-white">bazaar.fix</button>
+              <button id="code-cases-kb" onclick="renderCodeWidget('cases','kb')" class="px-2.5 py-1 font-mono text-[10px] text-white/55 hover:text-white">kisan.flaw</button>
+            </div>
+          </div>
+          <div id="code-body-cases" class="p-4 font-mono text-[11px] overflow-x-auto dark-scroll flex-1"></div>
+        </div>
+
+        <div class="bento-card lg:col-span-4 p-5 bg-surface border border-border rounded-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">RED-TEAM ALERT STACK</div>
+            <h3 class="font-bold text-base text-night mt-0.5">Verified Corrections Caught</h3>
+          </div>
+          <div id="cases-notif-stack" class="space-y-2"></div>
+        </div>
+
+        <div class="bento-card lg:col-span-3 p-4 bg-white border border-border rounded-sm">
+          <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold mb-2">SCROLLING SIGNALS</div>
+          <div class="scroll-col-viewport compact"><div id="scroll-cases-col" class="scroll-col-down"></div></div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">VERIFIED</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">CALIBRATED</span><span class="text-ultraviolet">•</span><span class="mx-6 ">RED-TEAMED</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">CAPITAL SAFE</span><span class="text-ultraviolet">•</span><span class="mx-6 ">VERIFIED</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">CALIBRATED</span><span class="text-ultraviolet">•</span><span class="mx-6 ">RED-TEAMED</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">CAPITAL SAFE</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">NO HYPE SCORES</span><span class="text-laserlime">//</span><span class="mx-6">TRACEABLE PORTALS</span><span class="text-ultraviolet">//</span><span class="mx-6">FATAL FLAWS CAUGHT</span><span class="text-laserlime">//</span><span class="mx-6">14-DAY PILOT SPRINTS</span><span class="text-ultraviolet">//</span><span class="mx-6">NO HYPE SCORES</span><span class="text-laserlime">//</span><span class="mx-6">TRACEABLE PORTALS</span><span class="text-ultraviolet">//</span><span class="mx-6">FATAL FLAWS CAUGHT</span><span class="text-laserlime">//</span><span class="mx-6">14-DAY PILOT SPRINTS</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 04: PLANS — ALL 10 DESIGN MODULES                                  -->
+  <!-- ======================================================================= -->
+  <section id="page-pricing" class="hidden flex-1 bg-surface/40">
+    <div class="grid-beams-wrap border-b border-border">
+      <div class="beam-h" style="top:68px"></div>
+      <div class="beam-h beam-delay"></div>
+      <div class="beam-v" style="left:24%"></div>
+      <div class="beam-v beam-delay"></div>
+      <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="load-seq-1 font-mono text-[10.5px] uppercase tracking-widest text-ultraviolet font-bold">TRANSPARENT CREDIT PLANS</div>
+            <h1 class="load-seq-2 font-bold text-3xl sm:text-5xl text-night tracking-tight">Managed AI. Zero Setup Tax.</h1>
+            <p class="load-seq-3 text-sm text-night/70 max-w-xl">Every plan runs on our Admin-managed 5-layer resilient AI gateway—no API keys or prompt engineering required from founders.</p>
+            <!-- AI PROMPT BOX (PLAN RECOMMENDER) -->
+            <div class="load-seq-4 max-w-xl">
+              <div class="ai-prompt-shell rounded-sm p-1.5 flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-ultraviolet pl-2.5">&gt;_</span>
+                <input id="pricing-ai-prompt" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();runPlanEstimator();}" placeholder="Ask our estimator (e.g., 'solo founder testing 2 ideas' or 'accelerator with 20 startups')..." class="w-full text-xs text-night bg-transparent border-0 py-1.5" style="box-shadow:none !important" />
+                <button type="button" onclick="runPlanEstimator()" class="px-3.5 py-1.5 bg-night hover:bg-ultraviolet text-white font-mono text-[10px] uppercase font-bold rounded-xs shrink-0">Match Plan</button>
+              </div>
+              <div id="pricing-estimator-out" class="hidden mt-2 p-2.5 bg-white border border-ultraviolet rounded-sm text-xs text-night"></div>
+            </div>
+          </div>
+          <div class="lg:col-span-5 load-seq-5 flex lg:justify-end">
+            
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-night text-white border-night rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime font-bold">EARLY COHORT PRICING LOCK</div>
+            <div class="text-[11px] text-white/65">3 free trial credits on new signups</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-ultraviolet/40 border border-ultraviolet text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-white/20 hover:border-laserlime hover:text-laserlime text-white font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">INCLUDED IN EVERY MANAGED PLAN</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">ZERO API KEY FRICTION FOR FOUNDERS</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>32 SPECIALIST AGENTS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MANAGED GEMINI + GROQ ENGINE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>BOARDROOM PDF EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MARKDOWN & JSON EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PRIVATE PERSONAL ARCHIVE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>RED-TEAM FATAL-FLAW GATE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>14-DAY PILOT SPRINT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>32 SPECIALIST AGENTS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MANAGED GEMINI + GROQ ENGINE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>BOARDROOM PDF EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MARKDOWN & JSON EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PRIVATE PERSONAL ARCHIVE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>RED-TEAM FATAL-FLAW GATE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>14-DAY PILOT SPRINT</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-12">
+      <!-- BENTO BUILD: 3 PLANS -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bento-card p-6 bg-white border-2 border-night rounded-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between"><span class="font-mono text-xs font-bold text-night">STARTER TRIAL</span><span class="px-2 py-0.5 bg-laserlime border border-night font-mono text-[10px] font-bold">3 FREE CREDITS</span></div>
+            <div class="mt-4 flex items-baseline gap-1"><span class="font-bold text-4xl">$0</span><span class="font-mono text-xs text-night/60">/ SIGNUP</span></div>
+            <ul class="mt-5 space-y-2 text-xs text-night/80 border-t border-border pt-4">
+              <li>✓ 3 Full 32-Agent Venture Audits Included</li>
+              <li>✓ Zero API Setup (Managed Failover Engine)</li>
+              <li>✓ Personal Saved Reports Archive</li>
+              <li>✓ Boardroom PDF, Markdown &amp; JSON Export</li>
+            </ul>
+          </div>
+          <button onclick="openAuthPage('signup')" class="btn-primary mt-6 w-full py-2.5 bg-ultraviolet text-white text-xs font-semibold rounded-sm">Create Free Account →</button>
+        </div>
+
+        <div class="bento-card p-6 bg-white border border-border rounded-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between"><span class="font-mono text-xs font-bold text-ultraviolet">FOUNDER PRO</span><span class="px-2 py-0.5 bg-ultraviolet/10 text-ultraviolet font-mono text-[10px] font-bold">POPULAR</span></div>
+            <div class="mt-4 flex items-baseline gap-2"><span class="font-bold text-4xl">$19</span><span class="font-mono text-xs text-night/60">/ 15 CREDITS</span></div>
+            <ul class="mt-5 space-y-2 text-xs text-night/80 border-t border-border pt-4">
+              <li>✓ 15 Managed Frontier Audits (All Tokens Covered)</li>
+              <li>✓ Priority Multi-Provider Failover Routing</li>
+              <li>✓ Unlimited Re-Runs &amp; Side-by-Side Comparison</li>
+              <li>✓ Shareable Investor Briefing Exports</li>
+            </ul>
+          </div>
+          <button onclick="openAuthPage('signup')" class="mt-6 w-full py-2.5 bg-night text-white text-xs font-semibold rounded-sm hover:bg-ultraviolet transition-colors">Start Pro Trial →</button>
+        </div>
+
+        <div class="bento-card p-6 bg-night text-white border border-night rounded-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between"><span class="font-mono text-xs font-bold text-laserlime">ACCELERATOR STUDIO</span><span class="px-2 py-0.5 bg-white/10 text-white font-mono text-[10px] font-bold">UNLIMITED</span></div>
+            <div class="mt-4 flex items-baseline gap-2"><span class="font-bold text-4xl">$79</span><span class="font-mono text-xs text-white/60">/ MONTH</span></div>
+            <ul class="mt-5 space-y-2 text-xs text-white/80 border-t border-white/15 pt-4">
+              <li>✓ Unlimited Cohort Diligence Audits</li>
+              <li>✓ Dedicated Admin Panel &amp; User Credit Controls</li>
+              <li>✓ Custom 32 .docx Agent Training Studio</li>
+              <li>✓ Private Primary + Backup API Gateway</li>
+            </ul>
+          </div>
+          <button onclick="openAuthPage('login')" class="mt-6 w-full py-2.5 bg-laserlime text-night text-xs font-bold rounded-sm hover:opacity-90 transition-opacity">Admin Demo Access →</button>
+        </div>
+      </div>
+
+      <!-- CODE EDITOR TYPE + NOTIFICATION STACK + SCROLLING CARD COLUMNS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="bento-card lg:col-span-5 bg-night text-white border border-night rounded-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex items-center justify-between">
+            <span class="font-mono text-[10px] text-white/60">BILLING &amp; CREDIT POLICY</span>
+            <div class="flex items-center gap-1">
+              <button id="code-pricing-credits" onclick="renderCodeWidget('pricing','credits')" class="px-2.5 py-1 font-mono text-[10px] bg-white/10 text-laserlime border-b-2 border-laserlime">credits.json</button>
+              <button id="code-pricing-sla" onclick="renderCodeWidget('pricing','sla')" class="px-2.5 py-1 font-mono text-[10px] text-white/55 hover:text-white">sla.ts</button>
+            </div>
+          </div>
+          <div id="code-body-pricing" class="p-4 font-mono text-[11px] overflow-x-auto dark-scroll flex-1"></div>
+        </div>
+
+        <div class="bento-card lg:col-span-4 p-5 bg-white border border-border rounded-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">PLAN ACTIVITY &amp; GUARANTEES</div>
+            <h3 class="font-bold text-base text-night mt-0.5">Token Coverage Status</h3>
+          </div>
+          <div id="pricing-notif-stack" class="space-y-2"></div>
+        </div>
+
+        <div class="bento-card lg:col-span-3 p-4 bg-white border border-border rounded-sm">
+          <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold mb-2">DELIVERABLES STREAM</div>
+          <div class="scroll-col-viewport compact"><div id="scroll-pricing-col" class="scroll-col-up"></div></div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">MANAGED AI</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">ALL TOKENS COVERED</span><span class="text-ultraviolet">•</span><span class="mx-6 ">ZERO SETUP</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">INSTANT PDF</span><span class="text-ultraviolet">•</span><span class="mx-6 ">MANAGED AI</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">ALL TOKENS COVERED</span><span class="text-ultraviolet">•</span><span class="mx-6 ">ZERO SETUP</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">INSTANT PDF</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">3 FREE TRIAL AUDITS</span><span class="text-laserlime">//</span><span class="mx-6">CREDIT-GATED ACCESS</span><span class="text-ultraviolet">//</span><span class="mx-6">ADMIN IP PROTECTION</span><span class="text-laserlime">//</span><span class="mx-6">99.9% FAILOVER CONTINUITY</span><span class="text-ultraviolet">//</span><span class="mx-6">3 FREE TRIAL AUDITS</span><span class="text-laserlime">//</span><span class="mx-6">CREDIT-GATED ACCESS</span><span class="text-ultraviolet">//</span><span class="mx-6">ADMIN IP PROTECTION</span><span class="text-laserlime">//</span><span class="mx-6">99.9% FAILOVER CONTINUITY</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 05: AUTH PORTAL (LOGIN / SIGNUP / RESET) — ALL 10 DESIGN MODULES   -->
+  <!-- ======================================================================= -->
+  <section id="page-auth" class="hidden flex-1 bg-surface/40">
+    <div class="grid-beams-wrap border-b border-border">
+      <div class="beam-h" style="top:54px"></div>
+      <div class="beam-h beam-delay"></div>
+      <div class="beam-v" style="left:16%"></div>
+      <div class="beam-v beam-delay"></div>
+
+      <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+          <!-- LEFT COLUMN: AUTH FORM CARD -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="load-seq-1 flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-widest text-ultraviolet font-bold">ROLE-BASED ACCESS GATEWAY</div>
+                <h1 id="auth-heading" class="font-bold text-3xl text-night mt-0.5">Sign In to FoundersLens</h1>
+              </div>
+              <div class="flex border border-border rounded-sm overflow-hidden bg-white">
+                <button id="auth-tab-login" type="button" onclick="switchAuthTab('login')" class="px-3.5 py-2 font-mono text-[10.5px] uppercase font-bold bg-night text-white">Sign In</button>
+                <button id="auth-tab-signup" type="button" onclick="switchAuthTab('signup')" class="px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">Sign Up</button>
+              </div>
+            </div>
+
+            <div id="auth-alert" class="hidden p-3.5 rounded-sm border text-xs"></div>
+
+            <!-- LOGIN FORM -->
+            <form id="auth-form-login" onsubmit="event.preventDefault(); submitLoginForm();" class="load-seq-2 bg-white border border-night rounded-sm p-6 sm:p-7 space-y-4 shadow-sm" novalidate>
+              <div>
+                <label for="login-email" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Email Address</label>
+                <input id="login-email" type="email" required autocomplete="email" placeholder="founder@founderslens.app" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="login-password" class="block font-mono text-[10.5px] uppercase font-bold text-night">Password</label>
+                  <button type="button" onclick="switchAuthTab('reset')" class="font-mono text-[10px] text-ultraviolet hover:underline">Forgot password?</button>
+                </div>
+                <div class="relative">
+                  <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password" class="w-full px-3.5 py-2.5 pr-16 border border-border rounded-sm text-sm" />
+                  <button type="button" onclick="toggleKeyVisibility('login-password')" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-surface border border-border font-mono text-[10px]">SHOW</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-2 cursor-pointer text-night/75">
+                  <input id="login-remember" type="checkbox" checked class="accent-[#673DE6]" />
+                  <span>Keep me signed in on this browser</span>
+                </label>
+              </div>
+              <button type="submit" class="btn-primary w-full py-3 bg-ultraviolet hover:bg-night text-white font-mono text-xs uppercase font-bold rounded-sm">
+                Sign In →
+              </button>
+
+              <!-- QUICK ROLE DEMO CREDENTIALS FOR INSTANT TESTING -->
+              <div class="pt-4 border-t border-border space-y-2.5">
+                <div class="font-mono text-[10px] uppercase text-night/55 font-bold">INSTANT ROLE DEMO ACCESS (1-CLICK FILL &amp; SIGN IN):</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button type="button" onclick="quickDemoLogin('user')" class="p-2.5 border border-border hover:border-ultraviolet bg-surface rounded-sm text-left transition-colors">
+                    <div class="font-mono text-[10px] font-bold text-ultraviolet uppercase">USER PANEL (FOUNDER)</div>
+                    <div class="font-mono text-[10px] text-night/70 mt-0.5 truncate">founder@founderslens.app</div>
+                    <div class="font-mono text-[9.5px] text-night/50">Pass: Founder@2026</div>
+                  </button>
+                  <button type="button" onclick="quickDemoLogin('admin')" class="p-2.5 border border-night hover:bg-night hover:text-white bg-laserlime/25 rounded-sm text-left transition-colors group">
+                    <div class="font-mono text-[10px] font-bold text-night group-hover:text-laserlime uppercase">ADMIN CONTROL PANEL</div>
+                    <div class="font-mono text-[10px] opacity-80 mt-0.5 truncate">admin@founderslens.app</div>
+                    <div class="font-mono text-[9.5px] opacity-65">Pass: Admin@FL2026</div>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <!-- SIGNUP FORM -->
+            <form id="auth-form-signup" onsubmit="event.preventDefault(); submitSignupForm();" class="hidden load-seq-2 bg-white border border-night rounded-sm p-6 sm:p-7 space-y-4 shadow-sm" novalidate>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="signup-name" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Full Name *</label>
+                  <input id="signup-name" type="text" required placeholder="Alex Morgan" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+                </div>
+                <div>
+                  <label for="signup-company" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Venture / Startup Name</label>
+                  <input id="signup-company" type="text" placeholder="e.g., NovaPay Labs" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+                </div>
+              </div>
+              <div>
+                <label for="signup-email" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Work Email *</label>
+                <input id="signup-email" type="email" required autocomplete="email" placeholder="you@startup.io" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="signup-password" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Password *</label>
+                  <div class="relative">
+                    <input id="signup-password" type="password" required oninput="updatePasswordMeter(this.value)" placeholder="Min 6 characters" class="w-full px-3.5 py-2.5 pr-14 border border-border rounded-sm text-sm" />
+                    <button type="button" onclick="toggleKeyVisibility('signup-password')" class="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 bg-surface border border-border font-mono text-[9.5px]">SHOW</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="signup-confirm" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Confirm Password *</label>
+                  <input id="signup-confirm" type="password" required placeholder="Re-enter password" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between font-mono text-[10px]">
+                  <span class="text-night/60">PASSWORD STRENGTH</span>
+                  <span id="pw-strength-label" class="font-bold text-night/60">—</span>
+                </div>
+                <div class="w-full h-1.5 bg-surface border border-border overflow-hidden"><div id="pw-strength-bar" class="h-full bg-ultraviolet transition-all" style="width:0%"></div></div>
+              </div>
+              <div class="p-3 bg-surface border border-border rounded-sm text-[11px] text-night/75">
+                New founder accounts start with <strong>3 free audit credits</strong> on our managed 32-agent engine. Admin controls remain strictly restricted to authorized administrators.
+              </div>
+              <button type="submit" class="btn-primary w-full py-3 bg-ultraviolet hover:bg-night text-white font-mono text-xs uppercase font-bold rounded-sm">
+                Create Founder Account →
+              </button>
+            </form>
+
+            <!-- FORGOT PASSWORD / RESET FORM -->
+            <form id="auth-form-reset" onsubmit="event.preventDefault(); submitResetForm();" class="hidden load-seq-2 bg-white border border-night rounded-sm p-6 sm:p-7 space-y-4 shadow-sm" novalidate>
+              <div>
+                <h3 class="font-bold text-base text-night">Reset Account Password</h3>
+                <p class="text-xs text-night/65 mt-1">Enter your registered email and set a new password immediately.</p>
+              </div>
+              <div>
+                <label for="reset-email" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">Registered Email</label>
+                <input id="reset-email" type="email" required placeholder="founder@founderslens.app" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+              </div>
+              <div>
+                <label for="reset-password" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">New Password (Min 6 chars)</label>
+                <input id="reset-password" type="password" required placeholder="New strong password" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" />
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="switchAuthTab('login')" class="px-4 py-2.5 border border-border text-xs font-semibold rounded-sm">← Back to Sign In</button>
+                <button type="submit" class="btn-primary flex-1 py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-bold rounded-sm">Update Password →</button>
+              </div>
+            </form>
+
+            <!-- AI PROMPT BOX ON AUTH PAGE -->
+            <div class="load-seq-3">
+              <div class="ai-prompt-shell rounded-sm p-1.5 flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-ultraviolet pl-2.5">&gt;_</span>
+                <input id="auth-ai-prompt" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAuthIdeaPrompt();}" placeholder="Optional: type your startup idea now — we will load it right after you sign in..." class="w-full text-xs text-night bg-transparent border-0 py-1.5" style="box-shadow:none !important" />
+                <button type="button" onclick="submitAuthIdeaPrompt()" class="px-3 py-1.5 bg-surface border border-border hover:border-night font-mono text-[10px] uppercase font-bold rounded-xs shrink-0">Save Idea</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: BENTO BUILD + SCROLLING CARD COLUMNS + CODE EDITOR + COUNTDOWN + NOTIFICATION STACK -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="load-seq-3 flex justify-start lg:justify-end">
+              
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-night text-white border-night rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime font-bold">FOUNDING COHORT ACCESS</div>
+            <div class="text-[11px] text-white/65">3 free credits active for new accounts</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-ultraviolet/40 border border-ultraviolet text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-white/20 hover:border-laserlime hover:text-laserlime text-white font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+            </div>
+
+            <div class="load-seq-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bento-card p-4 bg-white border border-border rounded-sm">
+                <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold mb-2">LIVE AUDIT BENCHMARKS</div>
+                <div class="scroll-col-viewport compact"><div id="scroll-auth-col" class="scroll-col-up"></div></div>
+              </div>
+
+              <div class="bento-card p-4 bg-surface border border-border rounded-sm flex flex-col justify-between gap-3">
+                <div>
+                  <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">SECURITY &amp; RBAC FEED</div>
+                  <h3 class="font-bold text-sm text-night mt-0.5">Role-Gated Isolation</h3>
+                </div>
+                <div id="auth-notif-stack" class="space-y-2"></div>
+              </div>
+            </div>
+
+            <div class="load-seq-5 bento-card bg-night text-white border border-night rounded-sm overflow-hidden">
+              <div class="px-4 py-2 bg-white/5 border-b border-white/10 flex items-center justify-between">
+                <span class="font-mono text-[10px] text-white/60">ACCESS CONTROL SPEC</span>
+                <div class="flex items-center gap-1">
+                  <button id="code-auth-guard" onclick="renderCodeWidget('auth','guard')" class="px-2.5 py-1 font-mono text-[10px] bg-white/10 text-laserlime border-b-2 border-laserlime">rbac.guard.js</button>
+                  <button id="code-auth-token" onclick="renderCodeWidget('auth','token')" class="px-2.5 py-1 font-mono text-[10px] text-white/55 hover:text-white">session.json</button>
+                </div>
+              </div>
+              <div id="code-body-auth" class="p-4 font-mono text-[11px] overflow-x-auto dark-scroll"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">SECURITY, PRIVACY & SESSION ARCHITECTURE</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">STRICT USER VS ADMIN BOUNDARY</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>SHA-256 PASSWORD HASHING</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>ROLE-BASED ROUTE GUARDS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PRIVATE USER ARCHIVES</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>HIDDEN SERVER API KEYS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PROTECTED 32 .DOCX PROMPTS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>CREDIT-GATED EXECUTION</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>SHA-256 PASSWORD HASHING</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>ROLE-BASED ROUTE GUARDS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PRIVATE USER ARCHIVES</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>HIDDEN SERVER API KEYS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PROTECTED 32 .DOCX PROMPTS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>CREDIT-GATED EXECUTION</span>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">ENCRYPTED</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">ROLE-GATED</span><span class="text-ultraviolet">•</span><span class="mx-6 ">ZERO LEAK</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">INSTITUTIONAL</span><span class="text-ultraviolet">•</span><span class="mx-6 ">ENCRYPTED</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">ROLE-GATED</span><span class="text-ultraviolet">•</span><span class="mx-6 ">ZERO LEAK</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">INSTITUTIONAL</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">USER PANEL ISOLATION</span><span class="text-laserlime">//</span><span class="mx-6">ADMIN COMMAND ONLY</span><span class="text-ultraviolet">//</span><span class="mx-6">PROTECTED IP</span><span class="text-laserlime">//</span><span class="mx-6">MANAGED AI CREDITS</span><span class="text-ultraviolet">//</span><span class="mx-6">USER PANEL ISOLATION</span><span class="text-laserlime">//</span><span class="mx-6">ADMIN COMMAND ONLY</span><span class="text-ultraviolet">//</span><span class="mx-6">PROTECTED IP</span><span class="text-laserlime">//</span><span class="mx-6">MANAGED AI CREDITS</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 06: DEDICATED USER PANEL (FOUNDER WORKSPACE ONLY)                  -->
+  <!-- ======================================================================= -->
+  <section id="page-user" class="hidden flex-1 bg-surface/40">
+    <!-- USER PANEL SUB-NAV (STRICTLY USER FEATURES ONLY — NO API KEYS, NO .DOCX STUDIO!) -->
+    <div class="no-print bg-white border-b border-border sticky top-16 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center border border-border rounded-sm overflow-hidden w-full sm:w-auto">
+          <button id="u-tab-dashboard" onclick="switchUserView('dashboard')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-night text-white">01 Dashboard</button>
+          <button id="u-tab-intake" onclick="switchUserView('intake')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">02 Venture Brief</button>
+          <button id="u-tab-pipeline" onclick="switchUserView('pipeline')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">03 Live Audit</button>
+          <button id="u-tab-report" onclick="switchUserView('report')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">04 My Report</button>
+          <button id="u-tab-account" onclick="switchUserView('account')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">05 Account &amp; Plan</button>
+        </div>
+        <button onclick="toggleSideWindow()" class="px-3 py-1.5 bg-night text-white font-mono text-[10.5px] uppercase rounded-sm flex items-center gap-2 hover:bg-ultraviolet transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-laserlime live-dot"></span>
+          <span>Live Progress</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- USER VIEW 01: FOUNDER DASHBOARD (ALL 10 DESIGN MODULES) -->
+    <div id="user-view-dashboard" class="block">
+      <div class="grid-beams-wrap border-b border-border">
+        <div class="beam-h" style="top:58px"></div>
+        <div class="beam-h beam-delay"></div>
+        <div class="beam-v" style="left:22%"></div>
+        <div class="beam-v beam-delay"></div>
+        <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-3">
+              <div class="load-seq-1 font-mono text-[10px] uppercase tracking-widest text-ultraviolet font-bold">FOUNDER WORKSPACE // USER PANEL</div>
+              <h1 class="load-seq-2 font-bold text-3xl sm:text-4xl text-night">Welcome back, <span id="user-dash-name">Founder</span>.</h1>
+              <p class="load-seq-3 text-xs sm:text-sm text-night/70">Run institutional 32-agent startup audits on our managed AI engine—zero API setup required.</p>
+              <!-- USER AI PROMPT BOX -->
+              <div class="load-seq-4 max-w-xl pt-1">
+                <div class="ai-prompt-shell rounded-sm p-1.5 flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-ultraviolet pl-2.5">&gt;_</span>
+                  <input id="user-ai-prompt" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();submitUserDashboardPrompt();}" placeholder="Launch a new audit: describe your startup idea in one sentence..." class="w-full text-xs text-night bg-transparent border-0 py-1.5" style="box-shadow:none !important" />
+                  <button type="button" onclick="submitUserDashboardPrompt()" class="btn-primary px-4 py-2 bg-ultraviolet hover:bg-night text-white font-mono text-[10.5px] uppercase font-bold rounded-xs shrink-0">Start Brief →</button>
+                </div>
+              </div>
+            </div>
+            <div class="lg:col-span-5 load-seq-5 flex lg:justify-end">
+              
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-night text-white border-night rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime font-bold">YOUR 14-DAY PILOT SPRINT</div>
+            <div class="text-[11px] text-white/65">Active launch execution clock</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-white/10 text-white rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-white/35">:</span>
+            <div class="px-2.5 py-1 bg-ultraviolet/40 border border-ultraviolet text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-white/20 hover:border-laserlime hover:text-laserlime text-white font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">MANAGED FOUNDER ENGINE CAPABILITIES</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">ALL TOKENS COVERED BY YOUR PLAN</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>15 WEIGHTED EVALUATION METRICS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>16 RESEARCH PILLARS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>RED-TEAM AUDITOR</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>DOMESTIC + GLOBAL SCORING</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>BOARDROOM PDF EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MARKDOWN & JSON DOWNLOAD</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PRIVATE CLOUD ARCHIVE</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>15 WEIGHTED EVALUATION METRICS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>16 RESEARCH PILLARS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>RED-TEAM AUDITOR</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>DOMESTIC + GLOBAL SCORING</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>BOARDROOM PDF EXPORT</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>MARKDOWN & JSON DOWNLOAD</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>PRIVATE CLOUD ARCHIVE</span>
+        </div>
+      </div>
+    </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <!-- BENTO BUILD: USER KPI STATS -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bento-card p-5 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-night/55">AUDIT CREDITS LEFT</div>
+            <div id="user-stat-credits" class="font-bold text-3xl text-ultraviolet mt-1 tabular-nums">3</div>
+            <div id="user-stat-plan" class="font-mono text-[10px] text-night/60 mt-1 uppercase">Starter Trial</div>
+          </div>
+          <div class="bento-card p-5 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-night/55">MY AUDITS RUN</div>
+            <div id="user-stat-audits" class="font-bold text-3xl text-night mt-1 tabular-nums">0</div>
+            <div class="font-mono text-[10px] text-night/60 mt-1">Saved in your archive</div>
+          </div>
+          <div class="bento-card p-5 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-night/55">MANAGED ENGINE</div>
+            <div id="user-stat-engine" class="font-bold text-xl text-emerald-700 mt-2">ONLINE</div>
+            <div class="font-mono text-[10px] text-night/60 mt-1">32 Specialists Armed</div>
+          </div>
+          <div class="bento-card p-5 bg-night text-white border border-night rounded-sm flex flex-col justify-between">
+            <div class="font-mono text-[10px] uppercase text-laserlime">QUICK LAUNCH</div>
+            <button onclick="switchUserView('intake')" class="mt-2 w-full py-2.5 bg-laserlime text-night font-mono text-xs uppercase font-bold rounded-sm hover:opacity-90">New 32-Agent Audit →</button>
+          </div>
+        </div>
+
+        <!-- USER RECENT REPORTS + NOTIFICATION STACK + CODE EDITOR + SCROLLING CARDS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="bento-card lg:col-span-7 bg-white border border-border rounded-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-surface border-b border-border flex items-center justify-between">
+              <div>
+                <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">PERSONAL ARCHIVE</div>
+                <h3 class="font-bold text-base text-night">My Recent Venture Audits</h3>
+              </div>
+              <button onclick="openHistoryDrawer()" class="font-mono text-[10.5px] uppercase text-ultraviolet font-bold hover:underline">View All</button>
+            </div>
+            <div id="user-recent-reports" class="divide-y divide-border p-4"></div>
+          </div>
+
+          <div class="bento-card lg:col-span-5 p-5 bg-surface border border-border rounded-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">WORKSPACE UPDATES</div>
+              <h3 class="font-bold text-base text-night mt-0.5">Live Notification Stack</h3>
+            </div>
+            <div id="user-notif-stack" class="space-y-2"></div>
+          </div>
+
+          <div class="bento-card lg:col-span-7 bg-night text-white border border-night rounded-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex items-center justify-between">
+              <span class="font-mono text-[10px] text-white/60">YOUR EXPORT PAYLOAD PREVIEW</span>
+              <div class="flex items-center gap-1">
+                <button id="code-user-brief" onclick="renderCodeWidget('user','brief')" class="px-2.5 py-1 font-mono text-[10px] bg-white/10 text-laserlime border-b-2 border-laserlime">brief.json</button>
+                <button id="code-user-export" onclick="renderCodeWidget('user','export')" class="px-2.5 py-1 font-mono text-[10px] text-white/55 hover:text-white">dossier.md</button>
+              </div>
+            </div>
+            <div id="code-body-user" class="p-4 font-mono text-[11px] overflow-x-auto dark-scroll flex-1"></div>
+          </div>
+
+          <div class="bento-card lg:col-span-5 p-4 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold mb-2">14-DAY FOUNDER MILESTONES</div>
+            <div class="scroll-col-viewport compact"><div id="scroll-user-col" class="scroll-col-up"></div></div>
+          </div>
+        </div>
+      </div>
+
+      
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">FOUNDER PANEL</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">BUILD WITH PROOF</span><span class="text-ultraviolet">•</span><span class="mx-6 ">VALIDATE FIRST</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">SCALE SMART</span><span class="text-ultraviolet">•</span><span class="mx-6 ">FOUNDER PANEL</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">BUILD WITH PROOF</span><span class="text-ultraviolet">•</span><span class="mx-6 ">VALIDATE FIRST</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">SCALE SMART</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">PRIVATE ARCHIVE</span><span class="text-laserlime">//</span><span class="mx-6">MANAGED TOKENS</span><span class="text-ultraviolet">//</span><span class="mx-6">32 SPECIALIST AGENTS</span><span class="text-laserlime">//</span><span class="mx-6">BOARDROOM PDF</span><span class="text-ultraviolet">//</span><span class="mx-6">PRIVATE ARCHIVE</span><span class="text-laserlime">//</span><span class="mx-6">MANAGED TOKENS</span><span class="text-ultraviolet">//</span><span class="mx-6">32 SPECIALIST AGENTS</span><span class="text-laserlime">//</span><span class="mx-6">BOARDROOM PDF</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- USER WORKSPACE CONTAINER FOR VIEWS 02..05 -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+
+      <!-- USER VIEW 02: 4-STEP VENTURE SCOPING BRIEF -->
+      <div id="user-view-intake" class="hidden">
+        <div class="bg-white border border-border rounded-sm p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-bold text-2xl text-night">Venture Scoping Brief</h1>
+            <p class="text-xs text-night/65 mt-1">Auto-saved locally (<span id="autosave-indicator" class="font-mono text-night">Ready</span>). Four concise steps power all 32 specialists.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="loadDemoStartup()" class="px-3.5 py-2 bg-ultraviolet/10 hover:bg-ultraviolet hover:text-white text-ultraviolet font-mono text-xs font-bold rounded-sm transition-colors">⚡ Load Sample</button>
+            <button type="button" onclick="clearForm()" class="px-3 py-2 border border-border hover:border-night text-night/70 font-mono text-xs rounded-sm">Clear</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 bg-white border border-border rounded-sm mb-6 overflow-hidden text-xs">
+          <button type="button" id="step-tab-1" onclick="goToFormSection(1)" class="p-3.5 text-left border-b-2 border-ultraviolet bg-surface font-semibold text-night">1. Identity (Q1–5)</button>
+          <button type="button" id="step-tab-2" onclick="goToFormSection(2)" class="p-3.5 text-left border-b-2 border-transparent bg-white text-night/55 hover:bg-surface">2. Concept (Q6–11)</button>
+          <button type="button" id="step-tab-3" onclick="goToFormSection(3)" class="p-3.5 text-left border-b-2 border-transparent bg-white text-night/55 hover:bg-surface">3. Traction (Q12–15)</button>
+          <button type="button" id="step-tab-4" onclick="goToFormSection(4)" class="p-3.5 text-left border-b-2 border-transparent bg-white text-night/55 hover:bg-surface">4. Execution (Q16–22)</button>
+        </div>
+
+        <div id="form-error-banner" class="hidden mb-5 p-4 bg-red-50 border border-red-300 rounded-sm flex items-center justify-between gap-3 text-xs text-red-900">
+          <span id="form-error-text" class="font-medium">Complete all required fields.</span>
+          <button type="button" onclick="document.getElementById('form-error-banner').classList.add('hidden')" class="font-mono text-[10px] underline">Dismiss</button>
+        </div>
+
+        <form id="intake-form" onsubmit="event.preventDefault(); launchPipeline(false);" novalidate>
+          <div id="form-section-1" class="bg-white border border-border rounded-sm p-6 sm:p-8 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div><label for="q1_name" class="block text-xs font-semibold text-night mb-1.5">1. Founder Name *</label><input type="text" id="q1_name" required placeholder="Alex Morgan" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" /></div>
+              <div><label for="q2_phone" class="block text-xs font-semibold text-night mb-1.5">2. Phone / Contact *</label><input type="tel" id="q2_phone" required placeholder="+1 / +92 ..." class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" /></div>
+              <div><label for="q3_email" class="block text-xs font-semibold text-night mb-1.5">3. Work Email *</label><input type="email" id="q3_email" required placeholder="founder@venture.io" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" /></div>
+              <div><label for="q4_company" class="block text-xs font-semibold text-night mb-1.5">4. Venture / Product Name *</label><input type="text" id="q4_company" required placeholder="e.g., SchemaDock" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" /></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-night mb-2">5. Current Stage *</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-sm">
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 hover:border-ultraviolet has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q5_stage" value="Just an idea in my head" required class="accent-[#673DE6]" /><span>Concept Only</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 hover:border-ultraviolet has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q5_stage" value="Have notes & started researching" required class="accent-[#673DE6]" /><span>Research &amp; Notes</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 hover:border-ultraviolet has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q5_stage" value="Built an MVP" required class="accent-[#673DE6]" /><span>Working MVP</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 hover:border-ultraviolet has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q5_stage" value="Already launched and seeking scale" required class="accent-[#673DE6]" /><span>Live &amp; Scaling</span></label>
+              </div>
+            </div>
+            <div class="pt-4 border-t border-border flex justify-end"><button type="button" onclick="nextFormSection(1)" class="btn-primary px-6 py-2.5 bg-night hover:bg-ultraviolet text-white text-xs font-semibold rounded-sm">Next: Concept →</button></div>
+          </div>
+
+          <div id="form-section-2" class="hidden bg-white border border-border rounded-sm p-6 sm:p-8 space-y-5">
+            <div><label for="q6_core_idea" class="block text-xs font-semibold text-night mb-1.5">6. Core concept (1–2 sentences) *</label><textarea id="q6_core_idea" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q7_problem" class="block text-xs font-semibold text-night mb-1.5">7. Exact problem being solved *</label><textarea id="q7_problem" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q8_audience" class="block text-xs font-semibold text-night mb-1.5">8. Target customer &amp; primary pain point *</label><textarea id="q8_audience" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q9_alternative" class="block text-xs font-semibold text-night mb-1.5">9. Current workaround / alternative *</label><textarea id="q9_alternative" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q10_competitors" class="block text-xs font-semibold text-night mb-1.5">10. Direct competitors &amp; sharper edge *</label><textarea id="q10_competitors" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q11_ideal_version" class="block text-xs font-semibold text-night mb-1.5">11. Ideal product outcome *</label><textarea id="q11_ideal_version" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div class="pt-4 border-t border-border flex justify-between">
+              <button type="button" onclick="goToFormSection(1)" class="px-5 py-2.5 border border-border text-night text-xs font-semibold rounded-sm hover:bg-surface">← Back</button>
+              <button type="button" onclick="nextFormSection(2)" class="btn-primary px-6 py-2.5 bg-night hover:bg-ultraviolet text-white text-xs font-semibold rounded-sm">Next: Traction →</button>
+            </div>
+          </div>
+
+          <div id="form-section-3" class="hidden bg-white border border-border rounded-sm p-6 sm:p-8 space-y-5">
+            <div>
+              <label class="block text-xs font-semibold text-night mb-2">12. Validation completed so far *</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q12_progress" value="Online research" class="accent-[#673DE6]" /><span>Online research</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q12_progress" value="Market research" class="accent-[#673DE6]" /><span>Market research</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q12_progress" value="Talked to market expert" class="accent-[#673DE6]" /><span>Expert interviews</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q12_progress" value="Talked to potential customers" class="accent-[#673DE6]" /><span>Customer discovery</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q12_progress" value="Built a prototype" class="accent-[#673DE6]" /><span>Built prototype</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q12_progress" value="Nothing yet" class="accent-[#673DE6]" /><span>None yet</span></label>
+              </div>
+            </div>
+            <div><label for="q13_links" class="block text-xs font-semibold text-night mb-1.5">13. Existing links, notes, or traction metrics (Optional)</label><textarea id="q13_links" rows="2" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q14_clear_fuzzy" class="block text-xs font-semibold text-night mb-1.5">14. What is clear vs. uncertain? *</label><textarea id="q14_clear_fuzzy" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div><label for="q15_bottleneck" class="block text-xs font-semibold text-night mb-1.5">15. Single biggest bottleneck right now *</label><textarea id="q15_bottleneck" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div class="pt-4 border-t border-border flex justify-between">
+              <button type="button" onclick="goToFormSection(2)" class="px-5 py-2.5 border border-border text-night text-xs font-semibold rounded-sm hover:bg-surface">← Back</button>
+              <button type="button" onclick="nextFormSection(3)" class="btn-primary px-6 py-2.5 bg-night hover:bg-ultraviolet text-white text-xs font-semibold rounded-sm">Next: Execution →</button>
+            </div>
+          </div>
+
+          <div id="form-section-4" class="hidden bg-white border border-border rounded-sm p-6 sm:p-8 space-y-5">
+            <div>
+              <label class="block text-xs font-semibold text-night mb-2">16. Team Structure *</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-sm">
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q16_team" value="Solo Founder (Non-Technical)" required class="accent-[#673DE6]" /><span>Solo (Non-Tech)</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q16_team" value="Solo Founder (Technical)" required class="accent-[#673DE6]" /><span>Solo (Technical)</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q16_team" value="Have a Co-founder/Team" required class="accent-[#673DE6]" /><span>Co-Founder / Team</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q16_team" value="Planning to hire team members/agency" required class="accent-[#673DE6]" /><span>Hiring / Agency</span></label>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div><label for="q17_budget" class="block text-xs font-semibold text-night mb-1.5">17. V1 Capital / Budget *</label><input type="text" id="q17_budget" required placeholder="$1,200" class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm" /></div>
+              <div>
+                <label class="block text-xs font-semibold text-night mb-1.5">18. Target Launch Window *</label>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q18_timeline" value="ASAP (Under 30 days)" required class="accent-[#673DE6]" /><span>&lt; 30 Days</span></label>
+                  <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q18_timeline" value="1-3 Months" required class="accent-[#673DE6]" /><span>1–3 Months</span></label>
+                  <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q18_timeline" value="3-6 Months" required class="accent-[#673DE6]" /><span>3–6 Months</span></label>
+                  <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q18_timeline" value="No strict timeline" required class="accent-[#673DE6]" /><span>Flexible</span></label>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-night mb-2">19. Priority Deliverables *</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q19_needs" value="Complete Actionable Roadmap" class="accent-[#673DE6]" /><span>Execution Roadmap</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q19_needs" value="Tech Stack Recommendations" class="accent-[#673DE6]" /><span>Tech Architecture</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q19_needs" value="Competitor Analysis" class="accent-[#673DE6]" /><span>Competitor Intel</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q19_needs" value="Marketing Strategy" class="accent-[#673DE6]" /><span>GTM Strategy</span></label>
+                <label class="cursor-pointer border border-border p-3 rounded-sm flex items-center gap-2.5 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="checkbox" name="q19_needs" value="Proper Working Model of your business" class="accent-[#673DE6]" /><span>Unit Economics</span></label>
+              </div>
+            </div>
+            <div><label for="q20_success" class="block text-xs font-semibold text-night mb-1.5">20. Definition of a winning audit *</label><textarea id="q20_success" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+            <div>
+              <label class="block text-xs font-semibold text-night mb-2">21. 1–3 Year Ambition *</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+                <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q21_scale_goal" value="Lifestyle side-hustle" required class="accent-[#673DE6]" /><span>Side Venture</span></label>
+                <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q21_scale_goal" value="6-figure solo business" required class="accent-[#673DE6]" /><span>6-Fig Solo</span></label>
+                <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q21_scale_goal" value="6-figure business with an agency" required class="accent-[#673DE6]" /><span>Studio / Agency</span></label>
+                <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q21_scale_goal" value="Multi-million dollar startup" required class="accent-[#673DE6]" /><span>Venture Scale</span></label>
+                <label class="cursor-pointer border border-border p-2.5 rounded-sm flex items-center gap-2 has-[:checked]:border-ultraviolet has-[:checked]:bg-surface"><input type="radio" name="q21_scale_goal" value="Acquisition/Exit" required class="accent-[#673DE6]" /><span>Strategic Exit</span></label>
+              </div>
+            </div>
+            <div><label for="q22_extra" class="block text-xs font-semibold text-night mb-1.5">22. Additional constraints or context *</label><textarea id="q22_extra" rows="2" required class="w-full px-3.5 py-2.5 border border-border rounded-sm text-sm"></textarea></div>
+
+            <div class="p-4 bg-surface border border-border rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-night">Audit Depth (1 Credit Per Full Run)</div>
+                <div class="text-[11px] text-night/65">Deep Dedicated runs 32 isolated specialist passes; Fast Express completes in ~20 seconds.</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="mode-btn-individual" onclick="setExecMode('individual')" class="px-3 py-1.5 font-mono text-[11px] font-bold bg-night text-white rounded-sm">DEEP (32 PASSES)</button>
+                <button type="button" id="mode-btn-fast" onclick="setExecMode('fast')" class="px-3 py-1.5 font-mono text-[11px] font-medium bg-white text-night border border-border rounded-sm">EXPRESS</button>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+              <button type="button" onclick="goToFormSection(3)" class="w-full sm:w-auto px-5 py-2.5 border border-border text-night text-xs font-semibold rounded-sm hover:bg-surface">← Back</button>
+              <button type="submit" class="btn-primary w-full sm:w-auto px-7 py-3 bg-ultraviolet hover:bg-night text-white text-sm font-semibold rounded-sm flex items-center justify-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-laserlime inline-block"></span>
+                <span>Run 32-Agent Audit (1 Credit) →</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- USER VIEW 03: CLEAN FOUNDER LIVE PROGRESS (NO RAW ADMIN API TELEMETRY!) -->
+      <div id="user-view-pipeline" class="hidden space-y-6">
+        <div class="bg-night text-white p-6 rounded-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div id="pipeline-phase-label" class="font-mono text-[10px] uppercase tracking-widest text-laserlime">STANDBY</div>
+            <h2 class="font-bold text-2xl mt-0.5">Live 32-Specialist Diligence Engine</h2>
+            <p id="pipeline-project-subtitle" class="font-mono text-xs text-white/70 mt-1">Complete your Venture Brief to begin evaluation.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="pause-pipeline-btn" onclick="togglePausePipeline()" class="hidden px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-mono text-xs rounded-sm">❚❚ PAUSE</button>
+            <button id="stop-pipeline-btn" onclick="stopPipeline()" class="hidden px-3.5 py-2 bg-red-600/80 hover:bg-red-600 text-white font-mono text-xs rounded-sm">■ STOP</button>
+            <button id="retry-pipeline-btn" onclick="launchPipeline(true)" class="hidden px-4 py-2 bg-ultraviolet text-white font-mono text-xs font-bold rounded-sm">↻ RESUME</button>
+            <button id="open-report-btn" onclick="switchUserView('report')" class="hidden px-4 py-2 bg-laserlime text-night font-mono text-xs font-bold rounded-sm">Open Report →</button>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-xs text-night uppercase font-mono mb-3">Phase 01 // 15 Evaluation Specialists (Click any completed card to read findings)</h3>
+          <div id="pipeline-eval-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-xs text-night uppercase font-mono mb-3">Phase 02 // 16 Research Specialists</h3>
+          <div id="pipeline-res-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div id="card-AUDIT-01" onclick="inspectSingleAgent('AUDIT-01')" class="p-4 border border-night bg-white rounded-sm flex items-center justify-between gap-4 cursor-pointer hover:bg-surface transition-colors">
+          <div>
+            <div class="font-mono text-[10px] font-bold text-ultraviolet">PHASE 03 // AUDIT-01</div>
+            <div class="font-bold text-base text-night">Red-Team Auditor &amp; Synthesis Director</div>
+            <div id="sub-AUDIT-01" class="text-xs text-night/65 mt-0.5">Awaiting all 31 specialist outputs...</div>
+          </div>
+          <span id="badge-AUDIT-01" class="font-mono text-[10px] px-2.5 py-1 bg-surface border border-border text-night/60 rounded-xs shrink-0">QUEUED</span>
+        </div>
+
+        <!-- FOUNDER-SAFE MILESTONE LOG (ADMIN SEES FULL RAW CONSOLE IN ADMIN PANEL) -->
+        <div class="bg-white border border-border rounded-sm overflow-hidden">
+          <div class="px-4 py-2 bg-surface border-b border-border font-mono text-[10px] uppercase tracking-wider text-ultraviolet font-bold">Audit Progress Stream</div>
+          <div id="pipeline-console" class="p-4 font-mono text-[11px] leading-relaxed h-44 overflow-y-auto clean-scroll space-y-1 text-night/80">
+            <div class="text-night/50">[SYSTEM] Ready. Submit your Venture Brief to begin your 32-agent audit.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USER VIEW 04: 4-SHEET EXECUTIVE REPORT -->
+      <div id="user-view-report" class="hidden">
+        <div id="report-empty-state" class="bg-white border border-border rounded-sm p-12 text-center">
+          <h2 class="font-bold text-xl text-night">No Report Loaded</h2>
+          <p class="text-sm text-night/65 mt-1">Run your venture brief or open a benchmark case study.</p>
+          <div class="mt-5 flex flex-wrap justify-center gap-3">
+            <button onclick="switchUserView('intake')" class="btn-primary px-5 py-2.5 bg-ultraviolet text-white text-xs font-semibold rounded-sm">Start Brief →</button>
+            <button onclick="inspectCaseStudy('schemadock')" class="px-5 py-2.5 border border-border text-night text-xs font-semibold rounded-sm hover:bg-surface">Open Sample</button>
+          </div>
+        </div>
+
+        <div id="report-populated" class="hidden">
+          <div class="no-print bg-white border border-border rounded-sm p-3.5 mb-6 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+            <div class="flex flex-wrap border border-border rounded-sm overflow-hidden">
+              <button id="sheet-btn-1" onclick="switchReportSheet('sheet1')" class="flex-1 sm:flex-none px-3 py-2 font-mono text-[10.5px] uppercase font-semibold bg-night text-white">01 Evaluation</button>
+              <button id="sheet-btn-2" onclick="switchReportSheet('sheet2')" class="flex-1 sm:flex-none px-3 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">02 Research</button>
+              <button id="sheet-btn-3" onclick="switchReportSheet('sheet3')" class="flex-1 sm:flex-none px-3 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">03 Sources &amp; Tools</button>
+              <button id="sheet-btn-4" onclick="switchReportSheet('sheet4')" class="flex-1 sm:flex-none px-3 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">04 Pitch</button>
+              <button id="sheet-btn-all" onclick="switchReportSheet('all')" class="flex-1 sm:flex-none px-3 py-2 font-mono text-[10.5px] uppercase font-semibold bg-white text-night hover:bg-surface border-l border-border">All</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportBoardroomPDF()" class="btn-primary px-3.5 py-2 bg-ultraviolet text-white font-mono text-[10.5px] uppercase font-bold rounded-sm">Print / Save PDF</button>
+              <button onclick="downloadMarkdownReport()" class="px-3 py-2 border border-border hover:border-night font-mono text-[10.5px] uppercase rounded-sm">Export .MD</button>
+              <button onclick="downloadJsonReport()" class="px-3 py-2 border border-border hover:border-night font-mono text-[10.5px] uppercase rounded-sm">Export JSON</button>
+            </div>
+          </div>
+
+          <div id="sheet-01-container" class="space-y-6 mb-8"></div>
+          <div id="sheet-02-container" class="hidden space-y-6 mb-8"></div>
+          <div id="sheet-03-container" class="hidden space-y-6 mb-8"></div>
+          <div id="sheet-04-container" class="hidden space-y-6"></div>
+        </div>
+      </div>
+
+      <!-- USER VIEW 05: ACCOUNT PROFILE & CREDITS -->
+      <div id="user-view-account" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white border border-border rounded-sm p-6 space-y-4">
+            <div>
+              <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">FOUNDER PROFILE</div>
+              <h2 class="font-bold text-xl text-night mt-0.5">Account Settings</h2>
+            </div>
+            <form onsubmit="event.preventDefault(); saveUserProfile();" class="space-y-4 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label for="prof-name" class="block font-mono text-[10px] uppercase font-bold mb-1">Full Name</label><input id="prof-name" type="text" class="w-full px-3 py-2.5 border border-border rounded-sm text-sm" /></div>
+                <div><label for="prof-company" class="block font-mono text-[10px] uppercase font-bold mb-1">Startup / Venture</label><input id="prof-company" type="text" class="w-full px-3 py-2.5 border border-border rounded-sm text-sm" /></div>
+              </div>
+              <div><label for="prof-email" class="block font-mono text-[10px] uppercase font-bold mb-1">Email (Login ID)</label><input id="prof-email" type="email" disabled class="w-full px-3 py-2.5 border border-border bg-surface text-night/60 rounded-sm text-sm" /></div>
+              <div><label for="prof-new-pw" class="block font-mono text-[10px] uppercase font-bold mb-1">Change Password (Optional)</label><input id="prof-new-pw" type="password" placeholder="Leave blank to keep current password" class="w-full px-3 py-2.5 border border-border rounded-sm text-sm" /></div>
+              <div class="flex justify-end"><button type="submit" class="btn-primary px-5 py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-bold rounded-sm">Save Profile</button></div>
+            </form>
+          </div>
+          <div class="lg:col-span-5 bg-night text-white border border-night rounded-sm p-6 flex flex-col justify-between gap-4">
+            <div>
+              <div class="font-mono text-[10px] uppercase text-laserlime font-bold">MANAGED PLAN &amp; CREDITS</div>
+              <h3 id="prof-plan-name" class="font-bold text-2xl mt-1">Starter Trial</h3>
+              <p class="text-xs text-white/70 mt-1">All AI tokens, 32-specialist runs, and failover recoveries are covered by your credit balance—no external API keys required.</p>
+              <div class="mt-4 grid grid-cols-2 gap-3 font-mono">
+                <div class="p-3 bg-white/10 rounded-xs"><div class="text-[9.5px] text-white/60">REMAINING CREDITS</div><div id="prof-credits-val" class="text-2xl font-bold text-laserlime mt-0.5">3</div></div>
+                <div class="p-3 bg-white/10 rounded-xs"><div class="text-[9.5px] text-white/60">AUDITS COMPLETED</div><div id="prof-audits-val" class="text-2xl font-bold text-white mt-0.5">0</div></div>
+              </div>
+            </div>
+            <button onclick="navigatePage('pricing')" class="w-full py-2.5 bg-laserlime text-night font-mono text-xs uppercase font-bold rounded-sm hover:opacity-90">Compare Plans →</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- PAGE 07: DEDICATED ADMIN CONTROL PANEL (STRICTLY ADMIN ROLE ONLY!)      -->
+  <!-- ======================================================================= -->
+  <section id="page-admin" class="hidden flex-1 bg-surface/40">
+    <!-- ADMIN SUB-NAV -->
+    <div class="no-print bg-night text-white border-b border-night sticky top-16 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center border border-white/20 rounded-sm overflow-hidden w-full sm:w-auto">
+          <button id="a-tab-overview" onclick="switchAdminView('overview')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-bold bg-laserlime text-night">01 Command</button>
+          <button id="a-tab-api" onclick="switchAdminView('api')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-transparent text-white/80 hover:bg-white/10 border-l border-white/15">02 API Gateway</button>
+          <button id="a-tab-studio" onclick="switchAdminView('studio')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-transparent text-white/80 hover:bg-white/10 border-l border-white/15">03 Agent Studio (.docx)</button>
+          <button id="a-tab-users" onclick="switchAdminView('users')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-transparent text-white/80 hover:bg-white/10 border-l border-white/15">04 Users &amp; Credits</button>
+          <button id="a-tab-telemetry" onclick="switchAdminView('telemetry')" class="flex-1 sm:flex-none px-3.5 py-2 font-mono text-[10.5px] uppercase font-semibold bg-transparent text-white/80 hover:bg-white/10 border-l border-white/15">05 Telemetry &amp; Audits</button>
+        </div>
+        <button onclick="openUserPanel('intake')" class="px-3 py-1.5 bg-ultraviolet hover:bg-laserlime hover:text-night text-white font-mono text-[10px] uppercase font-bold rounded-sm transition-colors">
+          Preview Founder View →
+        </button>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW 01: COMMAND CENTER (ALL 10 DESIGN MODULES) -->
+    <div id="admin-view-overview" class="block">
+      <div class="grid-beams-dark border-b border-night text-white">
+        <div class="beam-h" style="top:54px"></div>
+        <div class="beam-h beam-delay"></div>
+        <div class="beam-v" style="left:24%"></div>
+        <div class="beam-v beam-delay"></div>
+        <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-3">
+              <div class="load-seq-1 font-mono text-[10px] uppercase tracking-widest text-laserlime font-bold">ADMINISTRATION // RESTRICTED CONTROL PLANE</div>
+              <h1 class="load-seq-2 font-bold text-3xl sm:text-4xl text-white">FoundersLens Admin Command.</h1>
+              <p class="load-seq-3 text-xs sm:text-sm text-white/70">Manage central AI API keys, failover routing, 32 private `.docx` agent manuals, user credit balances, and system telemetry.</p>
+              <!-- ADMIN AI COMMAND PROMPT BOX -->
+              <div class="load-seq-4 max-w-xl pt-1">
+                <div class="bg-white rounded-sm p-1.5 flex items-center gap-2 border border-laserlime">
+                  <span class="font-mono text-xs font-bold text-ultraviolet pl-2.5">&gt;_</span>
+                  <input id="admin-cmd-prompt" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();runAdminCommand();}" placeholder="Admin command: 'EVAL-08', 'test api', 'users', 'telemetry', or user email..." class="w-full text-xs text-night bg-transparent border-0 py-1.5" style="box-shadow:none !important" />
+                  <button type="button" onclick="runAdminCommand()" class="px-4 py-1.5 bg-night hover:bg-ultraviolet text-laserlime hover:text-white font-mono text-[10px] uppercase font-bold rounded-xs shrink-0">Execute</button>
+                </div>
+              </div>
+            </div>
+            <div class="lg:col-span-5 load-seq-5 flex lg:justify-end">
+              
+        <div class="inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 bg-surface text-night border-border rounded-sm border shadow-sm">
+          <div class="text-left">
+            <div class="font-mono text-[9.5px] uppercase tracking-widest text-ultraviolet font-bold">PLATFORM SPRINT CYCLE</div>
+            <div class="text-[11px] text-night/60">Next scheduled rubric audit</div>
+          </div>
+          <div class="flex items-center gap-2 font-mono tabular-nums">
+            <div class="px-2.5 py-1 bg-white border border-border text-night rounded-xs text-center"><div data-cd="days" class="text-base font-bold leading-none">14</div><div class="text-[8px] opacity-60 mt-0.5">DAYS</div></div>
+            <span class="text-night/35">:</span>
+            <div class="px-2.5 py-1 bg-white border border-border text-night rounded-xs text-center"><div data-cd="hours" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">HRS</div></div>
+            <span class="text-night/35">:</span>
+            <div class="px-2.5 py-1 bg-white border border-border text-night rounded-xs text-center"><div data-cd="mins" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-60 mt-0.5">MIN</div></div>
+            <span class="text-night/35">:</span>
+            <div class="px-2.5 py-1 bg-night text-laserlime rounded-xs text-center"><div data-cd="secs" class="text-base font-bold leading-none">00</div><div class="text-[8px] opacity-80 mt-0.5">SEC</div></div>
+          </div>
+          <button type="button" onclick="resetLaunchCountdown(14)" class="px-2.5 py-1 border border-border hover:border-night text-night font-mono text-[9.5px] uppercase rounded-xs transition-colors">
+            Reset
+          </button>
+        </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <div class="border-b border-border bg-surface py-4">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-night/50">ADMIN GATEWAY ENDPOINTS & PRIVATE RESOURCES</span>
+        <span class="font-mono text-[10px] text-ultraviolet font-semibold uppercase">STRICTLY HIDDEN FROM STANDARD USERS</span>
+      </div>
+      <div class="marquee-viewport">
+        <div class="marquee-track items-center gap-10 px-6 font-mono text-xs font-semibold tracking-wider text-night/65 uppercase">
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>GEMINI AI STUDIO (AIza / AQ.)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>VERTEX AI EXPRESS (AQ.)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>GROQ LPU (/v1/models)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>OPENROUTER GATEWAY</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>32 PRIVATE .DOCX MANUALS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>USER CREDIT LEDGER</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>LIVE FAILOVER TELEMETRY</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>GEMINI AI STUDIO (AIza / AQ.)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>VERTEX AI EXPRESS (AQ.)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>GROQ LPU (/v1/models)</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>OPENROUTER GATEWAY</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>32 PRIVATE .DOCX MANUALS</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-night inline-block"></span>USER CREDIT LEDGER</span>
+          <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-ultraviolet inline-block"></span>LIVE FAILOVER TELEMETRY</span>
+        </div>
+      </div>
+    </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <!-- BENTO BUILD: ADMIN METRICS -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bento-card p-5 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-night/55">TOTAL USERS</div>
+            <div id="admin-kpi-users" class="font-bold text-3xl text-night mt-1 tabular-nums">3</div>
+            <div class="font-mono text-[10px] text-emerald-700 mt-1">RBAC Active</div>
+          </div>
+          <div class="bento-card p-5 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-night/55">AUDITS GENERATED</div>
+            <div id="admin-kpi-audits" class="font-bold text-3xl text-ultraviolet mt-1 tabular-nums">0</div>
+            <div class="font-mono text-[10px] text-night/60 mt-1">Across all accounts</div>
+          </div>
+          <div class="bento-card p-5 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-night/55">CUSTOM .DOCX OVERRIDES</div>
+            <div id="admin-kpi-overrides" class="font-bold text-3xl text-night mt-1 tabular-nums">0 / 32</div>
+            <div class="font-mono text-[10px] text-night/60 mt-1">Live agent manuals</div>
+          </div>
+          <div class="bento-card p-5 bg-night text-white border border-night rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-laserlime">PRIMARY AI ENGINE</div>
+            <div id="admin-kpi-api" class="font-bold text-lg text-white mt-1.5 truncate">Not Configured</div>
+            <button onclick="switchAdminView('api')" class="mt-2 font-mono text-[10px] uppercase text-laserlime underline">Configure &amp; Test →</button>
+          </div>
+        </div>
+
+        <!-- ADMIN CODE EDITOR + NOTIFICATION STACK + SCROLLING CARD COLUMNS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="bento-card lg:col-span-5 bg-night text-white border border-night rounded-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex items-center justify-between">
+              <span class="font-mono text-[10px] text-white/60">API ROUTER v5 INSPECTOR</span>
+              <div class="flex items-center gap-1">
+                <button id="code-admin-router" onclick="renderCodeWidget('admin','router')" class="px-2.5 py-1 font-mono text-[10px] bg-white/10 text-laserlime border-b-2 border-laserlime">router.v5.js</button>
+                <button id="code-admin-config" onclick="renderCodeWidget('admin','config')" class="px-2.5 py-1 font-mono text-[10px] text-white/55 hover:text-white">state.json</button>
+              </div>
+            </div>
+            <div id="code-body-admin" class="p-4 font-mono text-[11px] overflow-x-auto dark-scroll flex-1"></div>
+          </div>
+
+          <div class="bento-card lg:col-span-4 p-5 bg-white border border-border rounded-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">SYSTEM EVENTS</div>
+              <h3 class="font-bold text-base text-night mt-0.5">Live Admin Notification Stack</h3>
+            </div>
+            <div id="admin-notif-stack" class="space-y-2"></div>
+          </div>
+
+          <div class="bento-card lg:col-span-3 p-4 bg-white border border-border rounded-sm">
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold mb-2">32 AGENT MANUALS</div>
+            <div class="scroll-col-viewport compact"><div id="scroll-admin-col" class="scroll-col-down"></div></div>
+          </div>
+        </div>
+      </div>
+
+      
+    <div class="kinetic-band grid-beams-dark py-9 border-y border-night select-none">
+      <div class="overflow-hidden">
+        <div class="kinetic-track-left font-bold text-3xl sm:text-5xl tracking-tight text-white uppercase whitespace-nowrap">
+          <span class="mx-6 ">ADMIN COMMAND</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">API GATEWAY v5</span><span class="text-ultraviolet">•</span><span class="mx-6 ">32 .DOCX CONTROL</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">USER LEDGER</span><span class="text-ultraviolet">•</span><span class="mx-6 ">ADMIN COMMAND</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">API GATEWAY v5</span><span class="text-ultraviolet">•</span><span class="mx-6 ">32 .DOCX CONTROL</span><span class="text-laserlime">•</span><span class="mx-6 kinetic-outline">USER LEDGER</span><span class="text-ultraviolet">•</span>
+        </div>
+      </div>
+      <div class="overflow-hidden mt-2.5">
+        <div class="kinetic-track-right font-mono text-xs sm:text-base tracking-widest text-white/60 uppercase whitespace-nowrap">
+          <span class="mx-6">AIza + AQ. AUTO-DISCOVERY</span><span class="text-laserlime">//</span><span class="mx-6">GROQ LIVE /models</span><span class="text-ultraviolet">//</span><span class="mx-6">VERTEX EXPRESS FAILOVER</span><span class="text-laserlime">//</span><span class="mx-6">ZERO-DROP ENGINE</span><span class="text-ultraviolet">//</span><span class="mx-6">AIza + AQ. AUTO-DISCOVERY</span><span class="text-laserlime">//</span><span class="mx-6">GROQ LIVE /models</span><span class="text-ultraviolet">//</span><span class="mx-6">VERTEX EXPRESS FAILOVER</span><span class="text-laserlime">//</span><span class="mx-6">ZERO-DROP ENGINE</span><span class="text-ultraviolet">//</span>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+
+      <!-- ADMIN VIEW 02: v5.0 ZERO-ERROR API GATEWAY & LIVE TESTER -->
+      <div id="admin-view-api" class="hidden space-y-6">
+        <div class="bg-night text-white p-6 rounded-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="font-mono text-[10px] uppercase tracking-widest text-laserlime">ADMIN ONLY // v5.0 UNIVERSAL AI API GATEWAY</div>
+            <h2 class="font-bold text-2xl mt-0.5">Managed API Keys &amp; 5-Method Failover Control</h2>
+            <p class="text-xs text-white/70 mt-1">Keys configured here power all Founder audits invisibly. Upgraded with 2026 <code>AQ.*</code> AI Studio + Vertex Express failover and live <code>/models</code> auto-discovery across Gemini, Groq, OpenRouter, OpenAI, Mistral, and more.</p>
+          </div>
+          <div class="shrink-0">
+            <span id="admin-api-badge-pill" class="px-3 py-1.5 bg-white/10 font-mono text-[10.5px] text-laserlime rounded-sm">MANAGED ENGINE</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white border border-night rounded-sm p-6 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="cfg-api-mode" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">ENGINE EXECUTION MODE</label>
+                <select id="cfg-api-mode" onchange="onApiInputChanged()" class="w-full px-3 py-2.5 border border-border rounded-sm text-sm bg-white font-medium">
+                  <option value="live">Live Multi-Method AI API (Managed)</option>
+                  <option value="demo">Simulation Mode ($0 Offline Testing)</option>
+                </select>
+              </div>
+              <div>
+                <label for="cfg-manual-provider" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">PRIMARY PROVIDER</label>
+                <select id="cfg-manual-provider" onchange="onApiInputChanged()" class="w-full px-3 py-2.5 border border-border rounded-sm text-xs bg-white">
+                  <option value="auto">Smart Auto-Detect + Auto-Probe (Recommended)</option>
+                  <option value="gemini">Google Gemini / Vertex Express (AIza... / AQ....)</option>
+                  <option value="groq">Groq Cloud LPU (gsk_...)</option>
+                  <option value="openrouter">OpenRouter Universal (sk-or-...)</option>
+                  <option value="openai">OpenAI GPT (sk-... / sk-proj-...)</option>
+                  <option value="deepseek">DeepSeek AI (sk-...)</option>
+                  <option value="anthropic">Anthropic Claude (sk-ant-...)</option>
+                  <option value="xai">xAI Grok (xai-...)</option>
+                  <option value="cerebras">Cerebras Cloud (csk-...)</option>
+                  <option value="perplexity">Perplexity Sonar (pplx-...)</option>
+                  <option value="fireworks">Fireworks AI (fw_...)</option>
+                  <option value="together">Together AI (tgp_v1_...)</option>
+                  <option value="huggingface">Hugging Face Router (hf_...)</option>
+                  <option value="mistral">Mistral AI</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="demo-mode-notice" class="hidden p-3.5 bg-surface border border-border rounded-sm text-night/80">
+              <strong>Simulation Mode active.</strong> Runs all 32 specialists locally with zero external calls. Switch back to Live API anytime.
+            </div>
+
+            <div id="live-api-fields" class="space-y-4">
+              <div class="p-3 bg-surface border border-border rounded-sm text-night/80">
+                Free keys ($0, no card): <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-ultraviolet font-bold underline">Google AI Studio</a> (<code>AIza...</code> / <code>AQ....</code>) &amp; <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="text-ultraviolet font-bold underline">Groq Console</a> (<code>gsk_...</code>). Accidental quotes, spaces, or <code>Bearer</code> prefixes are stripped automatically.
+              </div>
+
+              <div>
+                <label for="cfg-universal-key" class="block font-mono text-[10.5px] uppercase font-bold text-night mb-1.5">PRIMARY API KEY</label>
+                <div class="relative">
+                  <input type="password" id="cfg-universal-key" oninput="onApiInputChanged()" placeholder="AIza... / AQ.... / gsk_... / sk-or-... / sk-..." class="w-full px-3.5 py-2.5 pr-16 border border-night rounded-sm text-sm font-mono" />
+                  <button type="button" onclick="toggleKeyVisibility('cfg-universal-key')" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-surface border border-border font-mono text-[10px]">SHOW</button>
+                </div>
+              </div>
+
+              <div class="p-4 bg-surface border border-border rounded-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label for="cfg-backup-key" class="font-mono text-[10px] uppercase font-bold text-ultraviolet">METHOD 5 // BACKUP FAILOVER KEY (RECOMMENDED)</label>
+                  <button type="button" id="api-test-backup-btn" onclick="runApiConnectionTest(true)" class="px-2.5 py-1 border border-night hover:bg-night hover:text-white bg-white font-mono text-[9.5px] uppercase font-bold rounded-xs transition-colors">Test Backup</button>
+                </div>
+                <div class="relative">
+                  <input type="password" id="cfg-backup-key" oninput="onApiInputChanged()" placeholder="Second key (e.g., Groq gsk_... if Primary is Gemini AQ....)" class="w-full px-3 py-2 pr-14 border border-border rounded-sm text-xs font-mono bg-white" />
+                  <button type="button" onclick="toggleKeyVisibility('cfg-backup-key')" class="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 bg-surface border border-border font-mono text-[9.5px]">SHOW</button>
+                </div>
+                <select id="cfg-backup-provider" onchange="onApiInputChanged()" class="w-full px-2.5 py-1.5 border border-border rounded-sm text-[11px] bg-white">
+                  <option value="auto">Backup Provider: Smart Auto-Detect</option>
+                  <option value="groq">Force Groq Cloud (gsk_...)</option>
+                  <option value="gemini">Force Google Gemini / Vertex Express (AIza... / AQ....)</option>
+                  <option value="openrouter">Force OpenRouter</option>
+                  <option value="openai">Force OpenAI</option>
+                  <option value="deepseek">Force DeepSeek</option>
+                  <option value="mistral">Force Mistral AI</option>
+                </select>
+              </div>
+
+              <label class="flex items-start gap-2.5 p-3 bg-surface border border-border rounded-sm cursor-pointer">
+                <input type="checkbox" id="cfg-continuity-fallback" checked class="mt-0.5 accent-[#673DE6]" />
+                <span><strong class="block text-night">Zero-Drop Continuity Guarantee (Recommended)</strong><span class="text-night/65">If any specialist remains unreachable after all 5 failover methods and 2 deferred recovery sweeps, apply deterministic synthesis so founder reports never crash.</span></span>
+              </label>
+
+              <details class="border border-border rounded-sm bg-surface">
+                <summary class="px-3.5 py-2 cursor-pointer font-mono text-[10.5px] font-semibold text-night">ADVANCED: CUSTOM MODEL OR LOCAL OLLAMA ENDPOINT</summary>
+                <div class="p-3.5 bg-white border-t border-border space-y-2.5">
+                  <input type="text" id="cfg-custom-model" oninput="onApiInputChanged()" placeholder="Custom model ID (e.g., gemini-2.5-flash, llama-3.3-70b-versatile)" class="w-full px-3 py-2 border border-border rounded-sm font-mono text-xs" />
+                  <input type="text" id="cfg-custom-endpoint" oninput="onApiInputChanged()" placeholder="Custom URL (e.g., http://localhost:11434/v1/chat/completions)" class="w-full px-3 py-2 border border-border rounded-sm font-mono text-xs" />
+                </div>
+              </details>
+            </div>
+
+            <div class="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="swapPrimaryAndBackupKeys()" class="px-3.5 py-2 border border-border hover:border-night font-mono text-[10.5px] uppercase rounded-sm">⇄ Swap Primary &amp; Backup</button>
+              <button type="button" onclick="saveApiFromAdmin()" class="btn-primary px-6 py-2.5 bg-ultraviolet hover:bg-night text-white font-mono text-xs uppercase font-bold rounded-sm">Save Gateway Configuration</button>
+            </div>
+          </div>
+
+          <!-- LIVE DIAGNOSTICS & ROUTING STATUS -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="p-5 bg-night text-white rounded-sm space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="font-mono text-[9.5px] uppercase text-white/55">LIVE PREFIX CLASSIFIER</div>
+                  <div id="api-detect-title" class="font-bold text-base text-laserlime mt-1">—</div>
+                  <div id="api-detect-model" class="font-mono text-[11px] text-white/75 mt-1">—</div>
+                  <div id="api-detect-confidence" class="font-mono text-[10px] text-white/55 mt-1">—</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="api-test-btn" onclick="runApiConnectionTest(false)" class="py-2.5 bg-ultraviolet hover:bg-laserlime hover:text-night text-white font-mono text-[10.5px] font-bold uppercase rounded-sm transition-colors">
+                  TEST PRIMARY
+                </button>
+                <button type="button" onclick="runApiConnectionTest(true)" class="py-2.5 bg-white/10 hover:bg-white hover:text-night text-white font-mono text-[10.5px] font-bold uppercase rounded-sm transition-colors">
+                  TEST BACKUP
+                </button>
+              </div>
+            </div>
+
+            <div id="api-test-result" class="hidden"></div>
+
+            <div class="p-5 bg-white border border-border rounded-sm text-xs space-y-2.5">
+              <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">v5.0 ERRORLESS DETECTION RULES</div>
+              <ul class="space-y-1.5 text-night/80">
+                <li><strong>AIza* / AQ.*</strong> → Google Gemini (tries AI Studio <code>generativelanguage.googleapis.com</code> first, auto-fails over to Vertex Express <code>aiplatform.googleapis.com</code> on 401/403, plus live <code>/v1beta/models</code> discovery).</li>
+                <li><strong>gsk_*</strong> → Groq Cloud LPU (<code>llama-3.3-70b-versatile</code> + live <code>/v1/models</code> discovery).</li>
+                <li><strong>sk-or-*</strong> → OpenRouter Universal Gateway.</li>
+                <li><strong>sk-* / sk-proj-*</strong> → OpenAI / DeepSeek with automatic cross-probe.</li>
+                <li><strong>Unknown prefix</strong> → Smart Auto-Probe (never blindly routes to Mistral!).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN VIEW 03: AGENT TRAINING STUDIO (.DOCX WORD CONTROL — ADMIN ONLY!) -->
+      <div id="admin-view-studio" class="hidden space-y-6">
+        <div class="bg-night text-white p-6 rounded-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="font-mono text-[10px] uppercase tracking-widest text-laserlime">ADMIN ONLY // 32 SEPARATE AGENT .DOCX FOLDERS</div>
+            <h2 class="font-bold text-2xl mt-0.5">Agent Training Studio</h2>
+            <p class="text-xs text-white/70 mt-1">Protected IP layer. Edit any agent's Word (.docx) file in <code>agents/</code> and upload here—or refine live below.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span id="studio-override-count" class="px-2.5 py-1.5 bg-white/10 font-mono text-[10.5px] text-laserlime rounded-sm">0 CUSTOM</span>
+            <label class="btn-primary cursor-pointer px-4 py-2 bg-ultraviolet hover:bg-laserlime hover:text-night text-white font-mono text-xs uppercase font-bold rounded-sm transition-colors">
+              <span>↑ Upload .docx Training</span>
+              <input type="file" accept=".docx,.txt,.md" onchange="handleDocxUpload(this)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 border border-border bg-white rounded-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-surface border-b border-border font-mono text-[10px] uppercase font-bold text-night/70">ALL 32 SPECIALIST AGENTS</div>
+            <div id="studio-agent-list" class="max-h-[540px] overflow-y-auto clean-scroll"></div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-4">
+            <div class="bg-white border border-border rounded-sm p-5">
+              <div id="studio-active-code" class="font-mono text-[10px] font-bold text-ultraviolet uppercase">EVAL-01</div>
+              <h3 id="studio-active-name" class="font-bold text-xl text-night mt-0.5">Problem–Solution Fit</h3>
+              <div class="mt-2 p-2.5 bg-surface border border-border rounded-sm font-mono text-[11px] text-night/80 break-all">
+                <span class="text-night/50">WORD FILE PATH:</span> <strong id="studio-folder-path">agents/...</strong>
+              </div>
+              <div id="studio-override-status" class="mt-2 font-mono text-[10.5px] text-emerald-700">Using Default Training Manual</div>
+            </div>
+
+            <div class="bg-night text-white border border-night rounded-sm overflow-hidden">
+              <div class="px-4 py-2 bg-white/5 border-b border-white/10 font-mono text-[10px] uppercase text-white/60">BASE TRAINING SPECIFICATION (READ-ONLY REFERENCE)</div>
+              <pre id="studio-default-preview" class="p-4 font-mono text-[11px] text-white/80 whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+            </div>
+
+            <div class="bg-white border border-night rounded-sm p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <label for="studio-override-textarea" class="font-mono text-[10.5px] uppercase font-bold text-night">LIVE CUSTOM TRAINING OVERRIDE (OR UPLOAD EDITED .DOCX ABOVE)</label>
+                <button type="button" onclick="resetStudioOverride()" class="font-mono text-[10px] text-night/60 hover:text-red-600 underline">Reset to Default</button>
+              </div>
+              <textarea id="studio-override-textarea" rows="6" placeholder="Add custom scoring rules, industry constraints, or upload your edited Word (.docx) Section 7 instructions..." class="w-full p-3.5 border border-border rounded-sm font-mono text-xs bg-surface/50"></textarea>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="saveStudioOverride()" class="btn-primary px-5 py-2.5 bg-night hover:bg-ultraviolet text-white font-mono text-xs uppercase font-bold rounded-sm">Apply Manual Training →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN VIEW 04: USER & CREDIT MANAGEMENT -->
+      <div id="admin-view-users" class="hidden space-y-6">
+        <div class="bg-white border border-border rounded-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="font-mono text-[10px] uppercase text-ultraviolet font-bold">ADMIN ONLY // ACCOUNT &amp; CREDIT LEDGER</div>
+            <h2 class="font-bold text-2xl text-night mt-0.5">Users, Plans &amp; Audit Credits</h2>
+            <p class="text-xs text-night/65 mt-1">Grant or adjust credits, upgrade plans, suspend abusive accounts, or provision new Admin/Founder accounts.</p>
+          </div>
+          <input id="admin-user-search" type="text" oninput="renderAdminUsersTable()" placeholder="Filter by name, email, or role..." class="px-3.5 py-2 border border-border rounded-sm text-xs w-full md:w-64" />
+        </div>
+
+        <!-- CREATE USER FORM -->
+        <form onsubmit="event.preventDefault(); submitAdminCreateUser();" class="bg-white border border-border rounded-sm p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
+          <div><label for="adm-new-name" class="block font-mono text-[9.5px] uppercase font-bold mb-1">Full Name</label><input id="adm-new-name" type="text" required placeholder="Jane Doe" class="w-full px-2.5 py-2 border border-border rounded-sm" /></div>
+          <div><label for="adm-new-email" class="block font-mono text-[9.5px] uppercase font-bold mb-1">Email</label><input id="adm-new-email" type="email" required placeholder="jane@startup.io" class="w-full px-2.5 py-2 border border-border rounded-sm" /></div>
+          <div><label for="adm-new-pass" class="block font-mono text-[9.5px] uppercase font-bold mb-1">Password</label><input id="adm-new-pass" type="text" value="Founder@2026" required class="w-full px-2.5 py-2 border border-border rounded-sm font-mono" /></div>
+          <div>
+            <label for="adm-new-role" class="block font-mono text-[9.5px] uppercase font-bold mb-1">Role</label>
+            <select id="adm-new-role" class="w-full px-2.5 py-2 border border-border rounded-sm bg-white"><option value="user">Founder (User)</option><option value="admin">Administrator</option></select>
+          </div>
+          <div><label for="adm-new-credits" class="block font-mono text-[9.5px] uppercase font-bold mb-1">Credits</label><input id="adm-new-credits" type="number" value="5" min="0" class="w-full px-2.5 py-2 border border-border rounded-sm font-mono" /></div>
+          <button type="submit" class="btn-primary py-2 px-4 bg-night hover:bg-ultraviolet text-white font-mono text-[10.5px] uppercase font-bold rounded-sm">+ Add Account</button>
+        </form>
+
+        <div class="bg-white border border-border rounded-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-border bg-surface font-mono text-[9.5px] uppercase text-night/60">
+                  <th class="p-3">User / Venture</th><th class="p-3">Role</th><th class="p-3">Plan</th><th class="p-3 text-center">Credits</th><th class="p-3 text-center">Audits</th><th class="p-3">Status</th><th class="p-3 text-right">Admin Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody" class="divide-y divide-border"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN VIEW 05: TELEMETRY & GLOBAL AUDIT EXPLORER -->
+      <div id="admin-view-telemetry" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-6 bg-night text-white border border-night rounded-sm overflow-hidden">
+            <div class="px-4 py-3 bg-white/5 border-b border-white/10 flex items-center justify-between">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-laserlime font-bold">RAW API &amp; FAILOVER TELEMETRY LOGS</span>
+              <button onclick="FL_API.clearTelemetry(); renderAdminTelemetry();" class="font-mono text-[10px] text-white/60 hover:text-laserlime underline">Clear Logs</button>
+            </div>
+            <div id="admin-telemetry-list" class="p-4 font-mono text-[11px] h-[420px] overflow-y-auto dark-scroll space-y-2"></div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white border border-border rounded-sm overflow-hidden">
+            <div class="px-4 py-3 bg-surface border-b border-border flex items-center justify-between">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-ultraviolet font-bold">GLOBAL PLATFORM AUDITS (ALL USERS)</span>
+              <span id="admin-global-audit-count" class="font-mono text-[10px] font-bold text-night">0 REPORTS</span>
+            </div>
+            <div id="admin-global-audits" class="divide-y divide-border h-[420px] overflow-y-auto clean-scroll"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FLOATING MONITOR PILL + LIVE SIDE ACTIVITY WINDOW -->
+  <button id="floating-monitor-pill" onclick="toggleSideWindow()" class="no-print hidden fixed bottom-5 right-5 z-40 px-4 py-2.5 bg-night hover:bg-ultraviolet text-white border border-night shadow-xl rounded-full font-mono text-[11px] font-semibold flex items-center gap-2.5 transition-colors">
+    <span class="w-2 h-2 rounded-full bg-laserlime live-dot inline-block"></span>
+    <span id="floating-side-text">PROGRESS (0/32)</span>
+  </button>
+
+  <aside id="live-side-window" class="no-print side-closed fixed top-0 right-0 z-50 h-full w-full max-w-sm bg-white border-l border-night shadow-2xl flex flex-col">
+    <div class="px-4 py-3.5 bg-night text-white flex items-center justify-between">
+      <div>
+        <div class="font-mono text-[9.5px] uppercase tracking-widest text-laserlime">LIVE AGENT PROGRESS</div>
+        <div id="side-progress-count" class="font-mono text-xs font-bold mt-0.5">0 / 32 AGENTS (0%)</div>
+      </div>
+      <button onclick="toggleSideWindow(false)" class="px-2.5 py-1 border border-white/25 hover:bg-white hover:text-night font-mono text-xs rounded-xs">✕</button>
+    </div>
+    <div class="w-full h-1.5 bg-surface"><div id="side-progress-bar" class="h-full bg-ultraviolet transition-all duration-300" style="width:0%"></div></div>
+    <div id="side-active-task" class="p-4 bg-night/95 text-white border-b border-border"></div>
+    <div class="px-4 py-2.5 bg-surface border-b border-border">
+      <div class="font-mono text-[9.5px] uppercase text-night/60 font-bold mb-1.5">PORTALS &amp; TOOLS CITED</div>
+      <div id="side-refs-ticker" class="flex flex-wrap gap-1"></div>
+    </div>
+    <div id="side-agent-queue" class="flex-1 overflow-y-auto p-4 clean-scroll bg-white"></div>
+  </aside>
+
+  <!-- AGENT DETAIL MODAL -->
+  <div id="agent-detail-modal" onclick="if(event.target===this) closeAgentDetailModal()" class="no-print hidden fixed inset-0 z-[85] bg-night/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-night rounded-sm max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 bg-night text-white flex items-center justify-between">
+        <div>
+          <div id="agent-detail-code" class="font-mono text-[10px] text-laserlime uppercase">AGENT</div>
+          <h3 id="agent-detail-title" class="font-bold text-base">Agent Output</h3>
+        </div>
+        <button onclick="closeAgentDetailModal()" class="px-2 py-1 border border-white/30 hover:bg-white hover:text-night font-mono text-xs">✕</button>
+      </div>
+      <div id="agent-detail-body" class="p-5 overflow-y-auto clean-scroll"></div>
+    </div>
+  </div>
+
+  <!-- SAVED ARCHIVE DRAWER (SCOPED BY ROLE: USER SEES OWN ONLY; ADMIN SEES ALL) -->
+  <div id="history-drawer" onclick="if(event.target===this) closeHistoryDrawer()" class="no-print hidden fixed inset-0 z-[80] bg-night/60 flex justify-end">
+    <div class="bg-white border-l border-night w-full max-w-md h-full flex flex-col">
+      <div class="px-5 py-4 bg-night text-white flex items-center justify-between">
+        <div>
+          <div id="archive-drawer-role" class="font-mono text-[10px] text-laserlime uppercase">PERSONAL ARCHIVE</div>
+          <h3 class="font-bold text-base">Saved Venture Audits</h3>
+        </div>
+        <button onclick="closeHistoryDrawer()" class="px-2 py-1 border border-white/30 hover:bg-white hover:text-night font-mono text-xs">✕</button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-surface"></div>
+    </div>
+  </div>
+
+  <!-- MINIMAL FOOTER -->
+  <footer class="no-print border-t border-border bg-white mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-night/65">
+      <div class="flex items-center gap-3">
+        <span class="bg-night px-2 py-1 rounded-xs inline-flex"><img src="assets/logo-mark.png" alt="FL" class="h-4 w-auto" /></span>
+        <span><strong>FoundersLens v5</strong> — Role-Gated Multi-Agent Venture Intelligence Platform</span>
+      </div>
+      <div class="flex flex-wrap gap-4 font-mono text-[11px]">
+        <button onclick="navigatePage('home')" class="hover:text-night">Overview</button>
+        <button onclick="navigatePage('how')" class="hover:text-night">Architecture</button>
+        <button onclick="navigatePage('cases')" class="hover:text-night">Cases</button>
+        <button onclick="navigatePage('pricing')" class="hover:text-night">Plans</button>
+        <button onclick="openAuthPage('login')" class="text-ultraviolet font-bold">Portal Login →</button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/docx-reader.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/agents.js"></script>
+  <script src="js/case-studies.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
